@@ -44,7 +44,18 @@ body {
   margin: 0;
   padding: 0;
   overflow-x: clip;
+  overscroll-behavior: none;
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 body {
@@ -174,8 +185,8 @@ body {
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  padding: 28px 24px 48px;
-  min-height: calc(100vh - 80px);
+  padding: calc(28px + env(safe-area-inset-top, 0px)) 24px 48px;
+  min-height: calc(100svh - 80px);
 }
 
 .screen {
@@ -259,7 +270,7 @@ body {
   box-shadow: 0 1px 0 var(--ink); /* taste-skill-ignore */
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .btn-primary:hover {
     background: var(--blue-deep);
     transform: translateY(-2px);
@@ -643,7 +654,7 @@ body {
   transition: transform 240ms var(--ease-out);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .envelope:not(.is-open):hover {
     transform: translateY(-4px);
   }
@@ -1186,7 +1197,7 @@ body {
   line-height: 1.5;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .flip-card:not(.is-flipped):hover .flip-front {
     border-color: var(--blue);
     transform: translateY(-3px);
@@ -1194,26 +1205,37 @@ body {
   }
 }
 
+.flip-card:active .flip-card-inner {
+  transform: scale(0.98);
+}
+
+.flip-card.is-flipped:active .flip-card-inner {
+  transform: rotateY(180deg) scale(0.98);
+}
+
 /* ==================== FOOTER ==================== */
 .footer {
   text-align: center;
-  padding: 16px 24px 36px;
+  padding: 16px 24px calc(36px + env(safe-area-inset-bottom, 0px));
   font-size: var(--text-small);
   color: var(--ink-muted);
 }
 
-/* ==================== RESPONSIVE ==================== */
+/* ==================== RESPONSIVE (MOBILE) ==================== */
 @media (max-width: 768px) {
-  /* Dock music control cleanly at top-right as a compact button so it NEVER covers bottom buttons */
+  /* Dock music control cleanly at top-right inside safe area so it NEVER covers bottom buttons */
   .music-pill {
-    top: 14px;
-    right: 14px;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
     bottom: auto;
   }
 
   .music-btn {
     padding: 6px;
     gap: 0;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
   }
 
   .music-meta,
@@ -1222,11 +1244,113 @@ body {
   }
 
   .scrapbook-viewport {
-    padding: 20px 20px 40px;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 18px 36px;
   }
 
   .stage-surface {
-    padding: 22px 16px 24px;
+    padding: 20px 16px 24px;
+  }
+}
+
+@media (max-width: 520px) {
+  /* Comfortable 44px+ touch targets for candles & buttons */
+  .candle {
+    min-width: 38px;
+    min-height: 68px;
+    justify-content: flex-end;
+  }
+
+  .candles-row {
+    gap: 2px;
+    margin-bottom: -22px;
+  }
+
+  .cake-svg {
+    width: min(100%, 275px);
+  }
+
+  .cake-controls,
+  .screen-footer-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    min-height: 48px;
+    width: 100%;
+  }
+
+  /* Envelope proportions for narrow phone screens */
+  .envelope,
+  .envelope-back,
+  .envelope-front {
+    height: 240px;
+  }
+
+  .envelope-flap {
+    height: 136px;
+  }
+
+  .wax-seal {
+    top: 124px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .letter-paper {
+    padding: 20px 18px;
+  }
+
+  .envelope.is-open {
+    margin-top: 40px;
+  }
+
+  .envelope.is-open .letter-paper {
+    transform: translateY(-34px) scale(1);
+  }
+
+  /* Sunflower terminal & Minion pop-up layout on phones */
+  .ascii-card {
+    min-height: 340px;
+  }
+
+  .ascii-screen {
+    padding: 16px 12px 20px;
+  }
+
+  .flower-note {
+    align-self: flex-start;
+    text-align: left;
+    max-width: 60%;
+    font-size: var(--text-small);
+  }
+
+  .minion-popup {
+    right: 8px;
+    gap: 6px;
+  }
+
+  .minion-speech {
+    max-width: 142px;
+    font-size: 0.82rem;
+    padding: 6px 10px;
+  }
+
+  .popup-minion {
+    transform: scale(0.82);
+    transform-origin: bottom right;
+  }
+
+  /* Single-column comfortable flip cards on phones */
+  .flip-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .flip-card {
+    height: 170px;
   }
 }
 
