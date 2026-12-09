@@ -30,6 +30,7 @@
   const loaderPrepMinion = $("#loader-prep-minion");
   const deliveryRunner = $("#delivery-runner");
   const cakeWrapperEl = $("#cake-wrapper");
+  let onIntroComplete = () => {};
 
   if (introLoader) {
     document.body.classList.add("is-loading");
@@ -59,6 +60,7 @@
       setTimeout(() => {
         introLoader.classList.add("hidden");
       }, 500);
+      onIntroComplete();
       announce("Your birthday cake has arrived! Use the microphone button to blow out the candles.");
     }
 
@@ -1244,26 +1246,53 @@
     }
   });
 
-  // Try passive autoplay immediately on load; if blocked, start on first user tap/key anywhere
-  startMusic()
-    .then((started) => {
-      if (started) return;
-      const startOnGesture = async () => {
-        if (userManuallyPaused || isPlaying) {
-          document.removeEventListener("pointerdown", startOnGesture);
-          document.removeEventListener("keydown", startOnGesture);
-          return;
-        }
-        const ok = await startMusic().catch(() => false);
-        if (ok) {
-          document.removeEventListener("pointerdown", startOnGesture);
-          document.removeEventListener("keydown", startOnGesture);
-        }
-      };
-      document.addEventListener("pointerdown", startOnGesture, { passive: true });
-      document.addEventListener("keydown", startOnGesture, { passive: true });
-    })
-    .catch(() => { });
+  // Pre-unlock audio context silently if the user taps during the 10s loading screen
+  const preUnlockDuringIntro = () => {
+    if (!introLoader || introLoader.classList.contains("is-done")) {
+      document.removeEventListener("pointerdown", preUnlockDuringIntro);
+      document.removeEventListener("keydown", preUnlockDuringIntro);
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!useExternalAudio && AudioCtx && !audioCtx) {
+      audioCtx = new AudioCtx();
+      audioCtx.resume().catch(() => {});
+    }
+  };
+  document.addEventListener("pointerdown", preUnlockDuringIntro, { passive: true });
+  document.addEventListener("keydown", preUnlockDuringIntro, { passive: true });
+
+  function beginAutoplayAfterIntro() {
+    document.removeEventListener("pointerdown", preUnlockDuringIntro);
+    document.removeEventListener("keydown", preUnlockDuringIntro);
+    if (userManuallyPaused || isPlaying) return;
+
+    startMusic()
+      .then((started) => {
+        if (started) return;
+        const startOnGesture = async () => {
+          if (userManuallyPaused || isPlaying) {
+            document.removeEventListener("pointerdown", startOnGesture);
+            document.removeEventListener("keydown", startOnGesture);
+            return;
+          }
+          const ok = await startMusic().catch(() => false);
+          if (ok) {
+            document.removeEventListener("pointerdown", startOnGesture);
+            document.removeEventListener("keydown", startOnGesture);
+          }
+        };
+        document.addEventListener("pointerdown", startOnGesture, { passive: true });
+        document.addEventListener("keydown", startOnGesture, { passive: true });
+      })
+      .catch(() => {});
+  }
+
+  if (introLoader) {
+    onIntroComplete = beginAutoplayAfterIntro;
+  } else {
+    beginAutoplayAfterIntro();
+  }
 
   /* ==================== BIRTHDAY CAKE & CANDLES ==================== */
   const candles = $$(".candle");
