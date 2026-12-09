@@ -15,7 +15,7 @@ window.BIRTHDAY_CONFIG = {
   // Drop an MP3 in an `assets/` folder and set audioSrc: "assets/song.mp3"
   // If audioSrc is empty "", the site plays a gentle built-in music-box birthday chime!
   music: {
-    title: "Our Song",
+    title: "Happy Birthday Song",
     artist: "Playing birthday melody",
     audioSrc: "", // e.g. "assets/our-song.mp3"
   },

@@ -38,7 +38,7 @@
     const DELIVERY_START_MS = reducedMotion ? 400 : 7600;
 
     const PREP_STEPS = [
-      { at: 0,    text: "Bello! Minions are arranging the birthday party..." },
+      { at: 0, text: "Bello! Minions are arranging the birthday party..." },
       { at: 2000, text: "Inflating yellow balloons and hanging streamers..." },
       { at: 4000, text: "Sealing your birthday letter with wax..." },
       { at: 6000, text: "Lighting all five birthday candles..." },
@@ -119,9 +119,9 @@
   const SCREEN_ORDER = ["wish", "letter", "flowers", "notes"];
   let activeScreenName = "wish";
   let isTransitioning = false;
-  let onWishLeave = () => {};
-  let onFlowersEnter = () => {};
-  let onFlowersLeave = () => {};
+  let onWishLeave = () => { };
+  let onFlowersEnter = () => { };
+  let onFlowersLeave = () => { };
   let canLeaveFlowersViaNext = () => true;
   let isNavigatingFromFlowers = false;
 
@@ -457,18 +457,18 @@
         tieY: -1.18,
         hasRibbon: true,
         flowers: [
-          { hx: 0.0,   hy: 0.58,  hz: 0.04,  scale: 0.64, tiltZ: 0.0,   tiltY: 0.0,   stemDelay: 0.0,  stemDur: 1.45, headDelay: 1.1,  headDur: 1.1,  tied: true },
-          { hx: -0.78, hy: 0.02,  hz: 0.14,  scale: 0.56, tiltZ: 0.16,  tiltY: -0.16, stemDelay: 0.15, stemDur: 1.45, headDelay: 1.55, headDur: 1.1,  tied: true },
-          { hx: 0.78,  hy: 0.0,   hz: 0.12,  scale: 0.56, tiltZ: -0.16, tiltY: 0.16,  stemDelay: 0.25, stemDur: 1.45, headDelay: 2.0,  headDur: 1.1,  tied: true },
-          { hx: -0.68, hy: 1.24,  hz: -0.22, scale: 0.50, tiltZ: 0.12,  tiltY: -0.10, stemDelay: 0.35, stemDur: 1.55, headDelay: 2.45, headDur: 1.05, tied: true },
-          { hx: 0.70,  hy: 1.18,  hz: -0.20, scale: 0.50, tiltZ: -0.12, tiltY: 0.10,  stemDelay: 0.45, stemDur: 1.55, headDelay: 2.85, headDur: 1.05, tied: true },
+          { hx: 0.0, hy: 0.58, hz: 0.04, scale: 0.64, tiltZ: 0.0, tiltY: 0.0, stemDelay: 0.0, stemDur: 1.45, headDelay: 1.1, headDur: 1.1, tied: true },
+          { hx: -0.78, hy: 0.02, hz: 0.14, scale: 0.56, tiltZ: 0.16, tiltY: -0.16, stemDelay: 0.15, stemDur: 1.45, headDelay: 1.55, headDur: 1.1, tied: true },
+          { hx: 0.78, hy: 0.0, hz: 0.12, scale: 0.56, tiltZ: -0.16, tiltY: 0.16, stemDelay: 0.25, stemDur: 1.45, headDelay: 2.0, headDur: 1.1, tied: true },
+          { hx: -0.68, hy: 1.24, hz: -0.22, scale: 0.50, tiltZ: 0.12, tiltY: -0.10, stemDelay: 0.35, stemDur: 1.55, headDelay: 2.45, headDur: 1.05, tied: true },
+          { hx: 0.70, hy: 1.18, hz: -0.20, scale: 0.50, tiltZ: -0.12, tiltY: 0.10, stemDelay: 0.45, stemDur: 1.55, headDelay: 2.85, headDur: 1.05, tied: true },
         ],
         leaves: [
           { baseX: 0, dirX: -1.05, dirZ: -0.16, height: 1.35, width: 0.20 },
-          { baseX: 0, dirX: 1.05,  dirZ: -0.16, height: 1.35, width: 0.20 },
-          { baseX: 0, dirX: -0.68, dirZ: 0.20,  height: 1.02, width: 0.16 },
-          { baseX: 0, dirX: 0.68,  dirZ: 0.20,  height: 1.02, width: 0.16 },
-          { baseX: 0, dirX: 0.0,   dirZ: -0.30, height: 1.50, width: 0.22 },
+          { baseX: 0, dirX: 1.05, dirZ: -0.16, height: 1.35, width: 0.20 },
+          { baseX: 0, dirX: -0.68, dirZ: 0.20, height: 1.02, width: 0.16 },
+          { baseX: 0, dirX: 0.68, dirZ: 0.20, height: 1.02, width: 0.16 },
+          { baseX: 0, dirX: 0.0, dirZ: -0.30, height: 1.50, width: 0.22 },
         ],
       };
     }
@@ -482,20 +482,20 @@
         tieY: -1.08,
         hasRibbon: true,
         flowers: [
-          { hx: 0.0,   hy: 0.78,  hz: 0.02,  scale: 0.66, tiltZ: 0.0,   tiltY: 0.0,   stemDelay: 0.0,  stemDur: 1.4,  headDelay: 1.05, headDur: 1.1,  tied: true },
-          { hx: -0.92, hy: 0.14,  hz: 0.14,  scale: 0.58, tiltZ: 0.16,  tiltY: -0.18, stemDelay: 0.12, stemDur: 1.4,  headDelay: 1.5,  headDur: 1.1,  tied: true },
-          { hx: 0.92,  hy: 0.12,  hz: 0.12,  scale: 0.58, tiltZ: -0.16, tiltY: 0.18,  stemDelay: 0.22, stemDur: 1.4,  headDelay: 1.9,  headDur: 1.1,  tied: true },
-          { hx: -1.85, hy: 0.92,  hz: -0.20, scale: 0.56, tiltZ: 0.18,  tiltY: -0.14, stemDelay: 0.32, stemDur: 1.5,  headDelay: 2.3,  headDur: 1.05, tied: false, rootX: -1.50 },
-          { hx: 1.85,  hy: 0.90,  hz: -0.20, scale: 0.56, tiltZ: -0.18, tiltY: 0.14,  stemDelay: 0.42, stemDur: 1.5,  headDelay: 2.65, headDur: 1.05, tied: false, rootX: 1.50 },
-          { hx: -1.70, hy: -0.28, hz: 0.22,  scale: 0.48, tiltZ: 0.20,  tiltY: -0.16, stemDelay: 0.50, stemDur: 1.35, headDelay: 2.95, headDur: 1.0,  tied: false, rootX: -1.45 },
-          { hx: 1.70,  hy: -0.26, hz: 0.20,  scale: 0.48, tiltZ: -0.20, tiltY: 0.16,  stemDelay: 0.58, stemDur: 1.35, headDelay: 3.25, headDur: 1.0,  tied: false, rootX: 1.45 },
+          { hx: 0.0, hy: 0.78, hz: 0.02, scale: 0.66, tiltZ: 0.0, tiltY: 0.0, stemDelay: 0.0, stemDur: 1.4, headDelay: 1.05, headDur: 1.1, tied: true },
+          { hx: -0.92, hy: 0.14, hz: 0.14, scale: 0.58, tiltZ: 0.16, tiltY: -0.18, stemDelay: 0.12, stemDur: 1.4, headDelay: 1.5, headDur: 1.1, tied: true },
+          { hx: 0.92, hy: 0.12, hz: 0.12, scale: 0.58, tiltZ: -0.16, tiltY: 0.18, stemDelay: 0.22, stemDur: 1.4, headDelay: 1.9, headDur: 1.1, tied: true },
+          { hx: -1.85, hy: 0.92, hz: -0.20, scale: 0.56, tiltZ: 0.18, tiltY: -0.14, stemDelay: 0.32, stemDur: 1.5, headDelay: 2.3, headDur: 1.05, tied: false, rootX: -1.50 },
+          { hx: 1.85, hy: 0.90, hz: -0.20, scale: 0.56, tiltZ: -0.18, tiltY: 0.14, stemDelay: 0.42, stemDur: 1.5, headDelay: 2.65, headDur: 1.05, tied: false, rootX: 1.50 },
+          { hx: -1.70, hy: -0.28, hz: 0.22, scale: 0.48, tiltZ: 0.20, tiltY: -0.16, stemDelay: 0.50, stemDur: 1.35, headDelay: 2.95, headDur: 1.0, tied: false, rootX: -1.45 },
+          { hx: 1.70, hy: -0.26, hz: 0.20, scale: 0.48, tiltZ: -0.20, tiltY: 0.16, stemDelay: 0.58, stemDur: 1.35, headDelay: 3.25, headDur: 1.0, tied: false, rootX: 1.45 },
         ],
         leaves: [
-          { baseX: 0,     dirX: -1.05, dirZ: -0.18, height: 1.32, width: 0.20 },
-          { baseX: 0,     dirX: 1.05,  dirZ: -0.18, height: 1.32, width: 0.20 },
-          { baseX: 0,     dirX: 0.0,   dirZ: -0.32, height: 1.45, width: 0.22 },
+          { baseX: 0, dirX: -1.05, dirZ: -0.18, height: 1.32, width: 0.20 },
+          { baseX: 0, dirX: 1.05, dirZ: -0.18, height: 1.32, width: 0.20 },
+          { baseX: 0, dirX: 0.0, dirZ: -0.32, height: 1.45, width: 0.22 },
           { baseX: -1.35, dirX: -0.82, dirZ: -0.12, height: 1.10, width: 0.18 },
-          { baseX: 1.35,  dirX: 0.82,  dirZ: -0.12, height: 1.10, width: 0.18 },
+          { baseX: 1.35, dirX: 0.82, dirZ: -0.12, height: 1.10, width: 0.18 },
         ],
       };
     }
@@ -509,26 +509,26 @@
       hasRibbon: true,
       flowers: [
         // Central hero tied bouquet
-        { hx: 0.0,   hy: 0.88,  hz: 0.02,  scale: 0.66, tiltZ: 0.0,   tiltY: 0.0,   stemDelay: 0.0,  stemDur: 1.35, headDelay: 1.0,  headDur: 1.1,  tied: true },
-        { hx: -0.95, hy: 0.18,  hz: 0.14,  scale: 0.58, tiltZ: 0.16,  tiltY: -0.18, stemDelay: 0.12, stemDur: 1.35, headDelay: 1.4,  headDur: 1.1,  tied: true },
-        { hx: 0.95,  hy: 0.18,  hz: 0.12,  scale: 0.58, tiltZ: -0.16, tiltY: 0.18,  stemDelay: 0.20, stemDur: 1.35, headDelay: 1.8,  headDur: 1.1,  tied: true },
+        { hx: 0.0, hy: 0.88, hz: 0.02, scale: 0.66, tiltZ: 0.0, tiltY: 0.0, stemDelay: 0.0, stemDur: 1.35, headDelay: 1.0, headDur: 1.1, tied: true },
+        { hx: -0.95, hy: 0.18, hz: 0.14, scale: 0.58, tiltZ: 0.16, tiltY: -0.18, stemDelay: 0.12, stemDur: 1.35, headDelay: 1.4, headDur: 1.1, tied: true },
+        { hx: 0.95, hy: 0.18, hz: 0.12, scale: 0.58, tiltZ: -0.16, tiltY: 0.18, stemDelay: 0.20, stemDur: 1.35, headDelay: 1.8, headDur: 1.1, tied: true },
         // Left flanking meadow cluster
-        { hx: -2.05, hy: 0.98,  hz: -0.20, scale: 0.60, tiltZ: 0.14,  tiltY: -0.12, stemDelay: 0.30, stemDur: 1.45, headDelay: 2.15, headDur: 1.05, tied: false, rootX: -1.85 },
-        { hx: -3.05, hy: 0.24,  hz: -0.08, scale: 0.54, tiltZ: 0.20,  tiltY: -0.18, stemDelay: 0.42, stemDur: 1.45, headDelay: 2.5,  headDur: 1.05, tied: false, rootX: -2.60 },
-        { hx: -1.85, hy: -0.32, hz: 0.22,  scale: 0.48, tiltZ: 0.18,  tiltY: -0.14, stemDelay: 0.50, stemDur: 1.3,  headDelay: 2.85, headDur: 1.0,  tied: false, rootX: -1.75 },
+        { hx: -2.05, hy: 0.98, hz: -0.20, scale: 0.60, tiltZ: 0.14, tiltY: -0.12, stemDelay: 0.30, stemDur: 1.45, headDelay: 2.15, headDur: 1.05, tied: false, rootX: -1.85 },
+        { hx: -3.05, hy: 0.24, hz: -0.08, scale: 0.54, tiltZ: 0.20, tiltY: -0.18, stemDelay: 0.42, stemDur: 1.45, headDelay: 2.5, headDur: 1.05, tied: false, rootX: -2.60 },
+        { hx: -1.85, hy: -0.32, hz: 0.22, scale: 0.48, tiltZ: 0.18, tiltY: -0.14, stemDelay: 0.50, stemDur: 1.3, headDelay: 2.85, headDur: 1.0, tied: false, rootX: -1.75 },
         // Right flanking meadow cluster
-        { hx: 2.05,  hy: 0.96,  hz: -0.20, scale: 0.60, tiltZ: -0.14, tiltY: 0.12,  stemDelay: 0.35, stemDur: 1.45, headDelay: 2.3,  headDur: 1.05, tied: false, rootX: 1.85 },
-        { hx: 3.05,  hy: 0.26,  hz: -0.08, scale: 0.54, tiltZ: -0.20, tiltY: 0.18,  stemDelay: 0.48, stemDur: 1.45, headDelay: 2.7,  headDur: 1.05, tied: false, rootX: 2.60 },
-        { hx: 1.85,  hy: -0.30, hz: 0.20,  scale: 0.48, tiltZ: -0.18, tiltY: 0.14,  stemDelay: 0.56, stemDur: 1.3,  headDelay: 3.05, headDur: 1.0,  tied: false, rootX: 1.75 },
+        { hx: 2.05, hy: 0.96, hz: -0.20, scale: 0.60, tiltZ: -0.14, tiltY: 0.12, stemDelay: 0.35, stemDur: 1.45, headDelay: 2.3, headDur: 1.05, tied: false, rootX: 1.85 },
+        { hx: 3.05, hy: 0.26, hz: -0.08, scale: 0.54, tiltZ: -0.20, tiltY: 0.18, stemDelay: 0.48, stemDur: 1.45, headDelay: 2.7, headDur: 1.05, tied: false, rootX: 2.60 },
+        { hx: 1.85, hy: -0.30, hz: 0.20, scale: 0.48, tiltZ: -0.18, tiltY: 0.14, stemDelay: 0.56, stemDur: 1.3, headDelay: 3.05, headDur: 1.0, tied: false, rootX: 1.75 },
       ],
       leaves: [
-        { baseX: 0,     dirX: -1.10, dirZ: -0.18, height: 1.32, width: 0.20 },
-        { baseX: 0,     dirX: 1.10,  dirZ: -0.18, height: 1.32, width: 0.20 },
-        { baseX: 0,     dirX: 0.0,   dirZ: -0.32, height: 1.42, width: 0.22 },
+        { baseX: 0, dirX: -1.10, dirZ: -0.18, height: 1.32, width: 0.20 },
+        { baseX: 0, dirX: 1.10, dirZ: -0.18, height: 1.32, width: 0.20 },
+        { baseX: 0, dirX: 0.0, dirZ: -0.32, height: 1.42, width: 0.22 },
         { baseX: -1.90, dirX: -0.95, dirZ: -0.14, height: 1.18, width: 0.20 },
-        { baseX: -1.90, dirX: 0.72,  dirZ: 0.16,  height: 0.92, width: 0.16 },
-        { baseX: 1.90,  dirX: 0.95,  dirZ: -0.14, height: 1.18, width: 0.20 },
-        { baseX: 1.90,  dirX: -0.72, dirZ: 0.16,  height: 0.92, width: 0.16 },
+        { baseX: -1.90, dirX: 0.72, dirZ: 0.16, height: 0.92, width: 0.16 },
+        { baseX: 1.90, dirX: 0.95, dirZ: -0.14, height: 1.18, width: 0.20 },
+        { baseX: 1.90, dirX: -0.72, dirZ: 0.16, height: 0.92, width: 0.16 },
       ],
     };
   }
@@ -1112,7 +1112,7 @@
       useExternalAudio = false;
       if (isPlaying && !userManuallyPaused) {
         isPlaying = false;
-        startMusic().catch(() => {});
+        startMusic().catch(() => { });
       }
     });
   }
@@ -1229,7 +1229,7 @@
       bgAudio.pause();
     }
     if (audioCtx && audioCtx.state === "running") {
-      audioCtx.suspend().catch(() => {});
+      audioCtx.suspend().catch(() => { });
     }
   }
 
@@ -1240,7 +1240,7 @@
       pauseMusic();
     } else {
       userManuallyPaused = false;
-      startMusic().catch(() => {});
+      startMusic().catch(() => { });
     }
   });
 
@@ -1263,7 +1263,7 @@
       document.addEventListener("pointerdown", startOnGesture, { passive: true });
       document.addEventListener("keydown", startOnGesture, { passive: true });
     })
-    .catch(() => {});
+    .catch(() => { });
 
   /* ==================== BIRTHDAY CAKE & CANDLES ==================== */
   const candles = $$(".candle");
@@ -1305,7 +1305,7 @@
     if (micAudioCtx) {
       const ctxToClose = micAudioCtx;
       micAudioCtx = null;
-      ctxToClose.close().catch(() => {});
+      ctxToClose.close().catch(() => { });
     }
     micBlowBtn.classList.remove("is-listening");
     micBlowBtn.setAttribute("aria-pressed", "false");
@@ -1438,7 +1438,7 @@
       micStream = stream;
       micAudioCtx = new AudioCtx();
       if (micAudioCtx.state === "suspended") {
-        await micAudioCtx.resume().catch(() => {});
+        await micAudioCtx.resume().catch(() => { });
       }
 
       const source = micAudioCtx.createMediaStreamSource(micStream);
