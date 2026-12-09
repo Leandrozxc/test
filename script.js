@@ -1067,6 +1067,74 @@
   }
   updateFlipProgress();
 
+  const CARD_MINION_SVGS = [
+    // 1. Laughing two-eyed Minion
+    `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect x="12" y="8" width="40" height="48" rx="20" fill="#FFD43B" stroke="#18202C" stroke-width="2.5"/>
+      <path d="M12 42 H52 V46 C52 52 44 56 32 56 C20 56 12 52 12 46 Z" fill="#1D5BBF" stroke="#18202C" stroke-width="2.2"/>
+      <line x1="12" y1="24" x2="52" y2="24" stroke="#18202C" stroke-width="5"/>
+      <circle cx="24" cy="24" r="8.5" fill="#FFF" stroke="#94A3B8" stroke-width="3"/>
+      <circle cx="40" cy="24" r="8.5" fill="#FFF" stroke="#94A3B8" stroke-width="3"/>
+      <circle cx="24" cy="24" r="3" fill="#18202C"/>
+      <circle cx="40" cy="24" r="3" fill="#18202C"/>
+      <path d="M23 35 Q32 43 41 35 Z" fill="#18202C"/>
+      <ellipse cx="18" cy="35" rx="3.2" ry="2" fill="#FF9EB5"/>
+      <ellipse cx="46" cy="35" rx="3.2" ry="2" fill="#FF9EB5"/>
+    </svg>`,
+    // 2. Cute Banana + Sparkle
+    `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M14 44 C22 56 46 50 52 22 C53 16 48 13 45 17 C38 34 24 38 15 36 C11 36 11 40 14 44 Z" fill="#FFD43B" stroke="#18202C" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M47 16 L52 11" stroke="#18202C" stroke-width="3" stroke-linecap="round"/>
+      <path d="M20 14 L22 19 L27 21 L22 23 L20 28 L18 23 L13 21 L18 19 Z" fill="#1D5BBF"/>
+      <circle cx="34" cy="18" r="2.8" fill="#FFD43B" stroke="#18202C" stroke-width="1.5"/>
+    </svg>`,
+    // 3. Minion with Yellow Heart Emblem
+    `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect x="12" y="8" width="40" height="48" rx="20" fill="#FFD43B" stroke="#18202C" stroke-width="2.5"/>
+      <path d="M12 39 H52 V46 C52 52 44 56 32 56 C20 56 12 52 12 46 Z" fill="#1D5BBF" stroke="#18202C" stroke-width="2.2"/>
+      <line x1="12" y1="23" x2="52" y2="23" stroke="#18202C" stroke-width="5"/>
+      <circle cx="32" cy="23" r="9.5" fill="#FFF" stroke="#94A3B8" stroke-width="3.2"/>
+      <circle cx="32" cy="23" r="3.4" fill="#18202C"/>
+      <path d="M27 34 Q32 38 37 34" stroke="#18202C" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M32 51 C32 51 25 46.5 25 43 C25 41 27 39.8 29 41 C30.2 41.7 31.2 42.6 32 43.5 C32.8 42.6 33.8 41.7 35 41 C37 39.8 39 41 39 43 C39 46.5 32 51 32 51 Z" fill="#FFD43B" stroke="#18202C" stroke-width="1.5"/>
+    </svg>`,
+    // 4. Chill Late-Night Stuart + Moon
+    `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect x="10" y="10" width="38" height="46" rx="19" fill="#FFD43B" stroke="#18202C" stroke-width="2.5"/>
+      <path d="M10 42 H48 V46 C48 52 40 56 29 56 C18 56 10 52 10 46 Z" fill="#1D5BBF" stroke="#18202C" stroke-width="2.2"/>
+      <line x1="10" y1="25" x2="48" y2="25" stroke="#18202C" stroke-width="5"/>
+      <circle cx="29" cy="25" r="9.5" fill="#FFF" stroke="#94A3B8" stroke-width="3.2"/>
+      <path d="M20 22 H38" stroke="#FFD43B" stroke-width="4"/>
+      <circle cx="29" cy="27" r="3" fill="#18202C"/>
+      <path d="M24 37 Q29 40 34 37" stroke="#18202C" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M52 10 C47 11 45 17 49 21 C53 24 58 22 59 18 C55 19 52 16 52 10 Z" fill="#1D5BBF"/>
+    </svg>`,
+    // 5. Cheeky Winking Minion
+    `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect x="12" y="8" width="40" height="48" rx="20" fill="#FFD43B" stroke="#18202C" stroke-width="2.5"/>
+      <path d="M12 42 H52 V46 C52 52 44 56 32 56 C20 56 12 52 12 46 Z" fill="#1D5BBF" stroke="#18202C" stroke-width="2.2"/>
+      <line x1="12" y1="24" x2="52" y2="24" stroke="#18202C" stroke-width="5"/>
+      <circle cx="24" cy="24" r="8.5" fill="#FFF" stroke="#94A3B8" stroke-width="3"/>
+      <circle cx="40" cy="24" r="8.5" fill="#FFF" stroke="#94A3B8" stroke-width="3"/>
+      <circle cx="24" cy="24" r="3" fill="#18202C"/>
+      <path d="M36 24 Q40 20 44 24" stroke="#18202C" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M26 36 Q33 41 40 34" stroke="#18202C" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`,
+    // 6. Party-Hat Minion
+    `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <path d="M32 3 L21 17 H43 Z" fill="#1D5BBF" stroke="#18202C" stroke-width="2.2" stroke-linejoin="round"/>
+      <circle cx="32" cy="4" r="3.2" fill="#FFD43B" stroke="#18202C" stroke-width="1.6"/>
+      <rect x="12" y="14" width="40" height="44" rx="20" fill="#FFD43B" stroke="#18202C" stroke-width="2.5"/>
+      <path d="M12 44 H52 V48 C52 54 44 58 32 58 C20 58 12 54 12 48 Z" fill="#1D5BBF" stroke="#18202C" stroke-width="2.2"/>
+      <line x1="12" y1="29" x2="52" y2="29" stroke="#18202C" stroke-width="5"/>
+      <circle cx="24" cy="29" r="8" fill="#FFF" stroke="#94A3B8" stroke-width="3"/>
+      <circle cx="40" cy="29" r="8" fill="#FFF" stroke="#94A3B8" stroke-width="3"/>
+      <circle cx="24" cy="29" r="2.8" fill="#18202C"/>
+      <circle cx="40" cy="29" r="2.8" fill="#18202C"/>
+      <path d="M26 40 Q32 44 38 40" stroke="#18202C" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`,
+  ];
+
   cfg.flipCards.forEach((card, idx) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -1075,11 +1143,15 @@
     btn.innerHTML = `
       <div class="flip-card-inner">
         <div class="flip-face flip-front">
-          <span class="flip-tag"></span>
+          <div class="flip-front-top">
+            <span class="flip-tag"></span>
+            <span class="flip-minion-art">${CARD_MINION_SVGS[idx % CARD_MINION_SVGS.length]}</span>
+          </div>
           <h3 class="flip-front-title"></h3>
           <span class="flip-tap-hint">Tap to flip</span>
         </div>
         <div class="flip-face flip-back">
+          <span class="flip-back-badge" aria-hidden="true"></span>
           <p></p>
         </div>
       </div>
