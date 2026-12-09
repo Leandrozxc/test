@@ -31,6 +31,9 @@
   <!-- Confetti Canvas (for cake celebration & flower reveal) -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
+  <!-- Screen-Reader Live Announcer -->
+  <div class="sr-only" id="sr-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+
   <!-- Passive Music Pill -->
   <aside class="music-pill" aria-label="Background music">
     <button id="music-toggle" class="music-btn" type="button" aria-label="Toggle birthday music" aria-pressed="false">
@@ -51,6 +54,14 @@
   </aside>
 
   <main class="scrapbook-viewport">
+    <!-- Subtle 4-Chapter Story Progress Indicator (non-interactive visual continuity) -->
+    <div class="story-progress" id="story-progress" aria-hidden="true">
+      <span class="story-pip is-current" data-step="wish"></span>
+      <span class="story-pip" data-step="letter"></span>
+      <span class="story-pip" data-step="flowers"></span>
+      <span class="story-pip" data-step="notes"></span>
+    </div>
+
     <!-- ==================== SCREEN 1 (MAIN): MAKE A WISH ==================== -->
     <section class="screen is-active" id="screen-wish" data-screen="wish">
       <div class="wish-hero">
@@ -70,7 +81,7 @@
           </div>
         </div>
 
-        <h1 class="hero-title">
+        <h1 class="hero-title" tabindex="-1">
           Happy Birthday, <span class="nowrap name-accent" id="recipient-name">Gabby!</span>
         </h1>
 
@@ -83,32 +94,32 @@
       <div class="stage-surface cake-stage">
         <div class="cake-wrapper" id="cake-wrapper">
           <!-- Candles -->
-          <div class="candles-row" id="candles-row">
-            <button class="candle" type="button" data-lit="true" aria-label="Blow out candle 1">
+          <div class="candles-row" id="candles-row" role="group" aria-label="Five birthday candles">
+            <button class="candle" type="button" data-lit="true" aria-pressed="false" aria-label="Blow out candle 1">
               <span class="flame"><span class="flame-inner"></span></span>
               <span class="smoke"></span>
               <span class="wick"></span>
               <span class="candle-body c-yellow"></span>
             </button>
-            <button class="candle" type="button" data-lit="true" aria-label="Blow out candle 2">
+            <button class="candle" type="button" data-lit="true" aria-pressed="false" aria-label="Blow out candle 2">
               <span class="flame"><span class="flame-inner"></span></span>
               <span class="smoke"></span>
               <span class="wick"></span>
               <span class="candle-body c-blue"></span>
             </button>
-            <button class="candle" type="button" data-lit="true" aria-label="Blow out candle 3">
+            <button class="candle" type="button" data-lit="true" aria-pressed="false" aria-label="Blow out candle 3">
               <span class="flame"><span class="flame-inner"></span></span>
               <span class="smoke"></span>
               <span class="wick"></span>
               <span class="candle-body c-silver"></span>
             </button>
-            <button class="candle" type="button" data-lit="true" aria-label="Blow out candle 4">
+            <button class="candle" type="button" data-lit="true" aria-pressed="false" aria-label="Blow out candle 4">
               <span class="flame"><span class="flame-inner"></span></span>
               <span class="smoke"></span>
               <span class="wick"></span>
               <span class="candle-body c-gold"></span>
             </button>
-            <button class="candle" type="button" data-lit="true" aria-label="Blow out candle 5">
+            <button class="candle" type="button" data-lit="true" aria-pressed="false" aria-label="Blow out candle 5">
               <span class="flame"><span class="flame-inner"></span></span>
               <span class="smoke"></span>
               <span class="wick"></span>
@@ -176,7 +187,7 @@
           <button class="btn-primary" id="blow-all-btn" type="button">
             Blow Out Candles
           </button>
-          <button class="btn-secondary" id="mic-blow-btn" type="button">
+          <button class="btn-secondary" id="mic-blow-btn" type="button" aria-pressed="false">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
@@ -197,19 +208,19 @@
             Relight Candles
           </button>
         </div>
-        <p class="mic-hint hidden" id="mic-hint"></p>
+        <p class="mic-hint hidden" id="mic-hint" role="status" aria-live="polite"></p>
       </div>
     </section>
 
     <!-- ==================== SCREEN 2: ENVELOPE LETTER ==================== -->
     <section class="screen" id="screen-letter" data-screen="letter" hidden>
       <header class="section-header">
-        <h2 class="section-title">Open Your Birthday Letter</h2>
-        <p class="section-desc">Tap the blue wax seal to unfold your letter.</p>
+        <h2 class="section-title" tabindex="-1">Open Your Birthday Letter</h2>
+        <p class="section-desc" id="letter-hint">Tap the blue wax seal to unfold your letter.</p>
       </header>
 
       <div class="envelope-stage">
-        <div class="envelope" id="envelope" role="button" tabindex="0" aria-expanded="false"
+        <div class="envelope" id="envelope" role="button" tabindex="0" aria-expanded="false" aria-controls="letter-paper"
           aria-label="Open birthday letter envelope">
           <div class="envelope-back"></div>
 
@@ -243,7 +254,7 @@
           <button class="btn-secondary hidden" id="close-envelope-btn" type="button">
             Fold Letter Back
           </button>
-          <button class="btn-primary" type="button" data-target="flowers">
+          <button class="btn-secondary" id="letter-continue-btn" type="button" data-target="flowers">
             Continue to Sunflowers
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -255,77 +266,88 @@
       </div>
     </section>
 
-    <!-- ==================== SCREEN 3: FLOWERS FOR YOU (ASCII SUNFLOWERS) ==================== -->
-    <section class="screen" id="screen-flowers" data-screen="flowers" hidden>
-      <header class="section-header">
-        <h2 class="section-title" id="flowers-heading">Sunflowers That Never Wilt</h2>
-        <p class="section-desc" id="flowers-subheading">
-          Press the button to watch them grow out of nowhere. Someone special wants to hand them to you.
-        </p>
-      </header>
+    <!-- ==================== SCREEN 3: FLOWERS FOR YOU (FULL-SCREEN 3D ASCII SUNFLOWERS) ==================== -->
+    <section class="screen screen-flowers-fullscreen" id="screen-flowers" data-screen="flowers" hidden>
+      <!-- Full-Viewport Procedural 3D ASCII Sunflower Canvas -->
+      <canvas class="flowers-canvas" id="ascii-canvas"
+        aria-label="Full-screen animated 3D ASCII sunflower arrangement"></canvas>
 
-      <div class="flowers-stage">
-        <div class="ascii-card" id="ascii-card" data-ui="terminal">
-          <div class="ascii-terminal-bar" aria-hidden="true">
-            <span class="term-dot dot-red"></span>
-            <span class="term-dot dot-yellow"></span>
-            <span class="term-dot dot-green"></span>
-            <span class="term-title">sunflowers.py</span>
-          </div>
-          <div class="ascii-screen">
-            <div class="ascii-placeholder" id="ascii-placeholder">
-              <p>Press below to run sunflowers.py</p>
-            </div>
-            <canvas class="ascii-canvas hidden" id="ascii-canvas"
-              aria-label="Animated 3D ASCII sunflower bouquet"></canvas>
-            <p class="flower-note hidden" id="flower-note"></p>
-          </div>
-
-          <!-- Random Minion Pop-Up Presenting the Sunflowers -->
-          <div class="minion-popup hidden" id="minion-popup" aria-live="polite">
-            <div class="minion-speech" id="minion-speech">Bello! Para tu!</div>
-            <div class="popup-minion" id="popup-minion" aria-hidden="true">
-              <div class="pm-hair"></div>
-              <div class="pm-body">
-                <div class="pm-strap"></div>
-                <div class="pm-goggles" id="pm-goggles"></div>
-                <div class="pm-mouth"></div>
-                <div class="pm-overalls">
-                  <div class="pm-pocket"></div>
-                </div>
-              </div>
-              <div class="pm-arm"></div>
-            </div>
-          </div>
-        </div>
-
-        <button class="btn-primary" id="bloom-btn" type="button">
-          Grow Sunflowers
-        </button>
-      </div>
-
-      <div class="screen-footer-actions">
-        <button class="btn-secondary" type="button" data-target="letter">
-          Back to Letter
-        </button>
-        <button class="btn-primary" type="button" data-target="notes">
-          Next: Flip Notes
+      <!-- Subtle Top Bar -->
+      <div class="flowers-top-bar">
+        <button class="flowers-back-btn" type="button" data-target="letter" aria-label="Back to birthday letter">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 12h14" />
-            <path d="m12 5 7 7-7 7" />
+            <path d="M19 12H5" />
+            <path d="m12 19-7-7 7-7" />
           </svg>
+          <span>Back</span>
         </button>
+
+        <div class="flowers-term-pill" aria-hidden="true">
+          <span class="term-dot dot-red"></span>
+          <span class="term-dot dot-yellow"></span>
+          <span class="term-dot dot-green"></span>
+          <span class="term-title">sunflowers.py</span>
+        </div>
+      </div>
+
+      <!-- Initial Prompt Overlay (fades away once generation begins) -->
+      <div class="flowers-intro" id="ascii-placeholder">
+        <div class="flowers-intro-card">
+          <h2 class="flowers-intro-title" id="flowers-heading" tabindex="-1">Sunflowers That Never Wilt</h2>
+          <p class="flowers-intro-desc" id="flowers-subheading">
+            Press the button to watch them grow out of nowhere. Someone special wants to hand them to you.
+          </p>
+          <button class="btn-primary flowers-start-btn" id="bloom-btn" type="button">
+            Grow Sunflowers
+          </button>
+        </div>
+      </div>
+
+      <!-- Random Minion Pop-Up Presenting the Sunflowers (revealed on completion) -->
+      <div class="minion-popup hidden" id="minion-popup" aria-live="polite">
+        <div class="minion-speech" id="minion-speech">Bello! Para tu!</div>
+        <div class="popup-minion" id="popup-minion" aria-hidden="true">
+          <div class="pm-hair"></div>
+          <div class="pm-body">
+            <div class="pm-strap"></div>
+            <div class="pm-goggles" id="pm-goggles"></div>
+            <div class="pm-mouth"></div>
+            <div class="pm-overalls">
+              <div class="pm-pocket"></div>
+            </div>
+          </div>
+          <div class="pm-arm"></div>
+        </div>
+      </div>
+
+      <!-- Completion Bottom Bar (STRICTLY hidden & disabled until generation completes) -->
+      <div class="flowers-bottom-bar hidden" id="flowers-complete-bar" aria-live="polite">
+        <p class="flower-note" id="flower-note"></p>
+        <div class="flowers-complete-actions">
+          <button class="btn-secondary flowers-replay-btn" id="replay-flowers-btn" type="button">
+            Grow Again (New Minion)
+          </button>
+          <button class="btn-primary flowers-next-btn hidden" id="flowers-next-btn" type="button"
+            data-target="notes" disabled aria-hidden="true">
+            NEXT
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
       </div>
     </section>
 
     <!-- ==================== SCREEN 4: FLIP CARDS ==================== -->
     <section class="screen" id="screen-notes" data-screen="notes" hidden>
       <header class="section-header">
-        <h2 class="section-title">Reasons I Appreciate You</h2>
+        <h2 class="section-title" tabindex="-1">Reasons I Appreciate You</h2>
         <p class="section-desc">
           Tap each card to flip it over ·
-          <span class="flip-progress" id="flip-progress">0 of 6 opened</span>
+          <span class="flip-progress" id="flip-progress" aria-live="polite">0 of 6 opened</span>
         </p>
       </header>
 

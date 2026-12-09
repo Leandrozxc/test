@@ -5,33 +5,14 @@
   /* ==================== HELPERS ==================== */
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  const srAnnouncer = $("#sr-announcer");
 
-  function createPlaceholder(label) {
-    const wrap = document.createElement("div");
-    wrap.className = "polaroid-placeholder";
-    wrap.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-        <circle cx="12" cy="13" r="4"/>
-      </svg>
-    `;
-    const span = document.createElement("span");
-    span.textContent = label || "Add your photo in config.js";
-    wrap.appendChild(span);
-    return wrap;
-  }
-
-  function renderPhotoInto(container, imageSrc, fallbackLabel) {
-    container.innerHTML = "";
-    if (imageSrc) {
-      const img = document.createElement("img");
-      img.src = imageSrc;
-      img.alt = fallbackLabel || "Birthday memory";
-      img.loading = "lazy";
-      container.appendChild(img);
-    } else {
-      container.appendChild(createPlaceholder(fallbackLabel));
-    }
+  function announce(message) {
+    if (!srAnnouncer || !message) return;
+    srAnnouncer.textContent = "";
+    requestAnimationFrame(() => {
+      srAnnouncer.textContent = message;
+    });
   }
 
   /* ==================== POPULATE CONTENT ==================== */
@@ -55,19 +36,102 @@
 
   /* ==================== SCREEN NAVIGATION ==================== */
   const screens = $$(".screen");
+  const storyPips = $$(".story-pip");
+  const SCREEN_ORDER = ["wish", "letter", "flowers", "notes"];
+  let activeScreenName = "wish";
+  let isTransitioning = false;
+  let onWishLeave = () => {};
+  let onFlowersEnter = () => {};
+  let onFlowersLeave = () => {};
+  let canLeaveFlowersViaNext = () => true;
+  let isNavigatingFromFlowers = false;
 
-  function showScreen(targetName) {
+  function updateStoryProgress(targetName) {
+    const activeIdx = SCREEN_ORDER.indexOf(targetName);
+    storyPips.forEach((pip, idx) => {
+      pip.classList.toggle("is-current", idx === activeIdx);
+      pip.classList.toggle("is-done", idx < activeIdx);
+    });
+  }
+  updateStoryProgress(activeScreenName);
+
+  const SCREEN_LABELS = {
+    wish: "Make a Wish",
+    letter: "Birthday Letter",
+    flowers: "Sunflowers For You",
+    notes: "Reasons I Appreciate You",
+  };
+
+  function activateScreen(targetName) {
+    const leavingWish = activeScreenName === "wish" && targetName !== "wish";
+    const leavingFlowers = activeScreenName === "flowers" && targetName !== "flowers";
+    const enteringFlowers = targetName === "flowers";
+
+    if (leavingWish) {
+      onWishLeave();
+    }
+
+    if (leavingFlowers) {
+      onFlowersLeave();
+      document.body.classList.remove("is-flowers-fullscreen");
+    }
+
+    let activeSectionEl = null;
     screens.forEach((sec) => {
       const match = sec.dataset.screen === targetName;
+      sec.classList.remove("is-exiting");
       sec.hidden = !match;
       sec.classList.toggle("is-active", match);
+      if (match) activeSectionEl = sec;
     });
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    activeScreenName = targetName;
+    updateStoryProgress(targetName);
+    announce(`Now viewing: ${SCREEN_LABELS[targetName] || targetName}`);
+
+    if (enteringFlowers) {
+      document.body.classList.add("is-flowers-fullscreen");
+      isNavigatingFromFlowers = false;
+      onFlowersEnter();
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    if (activeSectionEl) {
+      const heading = activeSectionEl.querySelector("h1[tabindex], h2[tabindex]");
+      if (heading) {
+        heading.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function showScreen(targetName) {
+    if (!targetName || targetName === activeScreenName || isTransitioning) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const currentSec = screens.find((s) => s.dataset.screen === activeScreenName);
+
+    if (reducedMotion || !currentSec || activeScreenName === "flowers") {
+      activateScreen(targetName);
+      return;
+    }
+
+    isTransitioning = true;
+    currentSec.classList.add("is-exiting");
+    setTimeout(() => {
+      activateScreen(targetName);
+      isTransitioning = false;
+    }, 180);
   }
 
   $$("[data-target]").forEach((btn) => {
-    btn.addEventListener("click", () => showScreen(btn.dataset.target));
+    btn.addEventListener("click", () => {
+      if (btn.id === "flowers-next-btn") {
+        if (!canLeaveFlowersViaNext() || isNavigatingFromFlowers) return;
+        isNavigatingFromFlowers = true;
+      }
+      showScreen(btn.dataset.target);
+    });
   });
 
   /* ==================== CONFETTI ENGINE ==================== */
@@ -76,12 +140,16 @@
   let confettiPieces = [];
   let confettiAnimId = null;
 
+  let confettiResizeTimer = null;
   function resizeCanvas() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
   }
   resizeCanvas();
-  window.addEventListener("resize", resizeCanvas);
+  window.addEventListener("resize", () => {
+    clearTimeout(confettiResizeTimer);
+    confettiResizeTimer = setTimeout(resizeCanvas, 150);
+  });
 
   const CONFETTI_COLORS = ["#ffe14d", "#f5c518", "#2b6cb0", "#60a5fa", "#cbd5e1", "#ffffff"];
 
@@ -141,6 +209,8 @@
   const envelope = $("#envelope");
   const letterPaper = $("#letter-paper");
   const closeEnvelopeBtn = $("#close-envelope-btn");
+  const letterHint = $("#letter-hint");
+  const letterContinueBtn = $("#letter-continue-btn");
   let envelopeOpenedOnce = false;
 
   function openEnvelope() {
@@ -149,6 +219,14 @@
     envelope.setAttribute("aria-expanded", "true");
     letterPaper.setAttribute("aria-hidden", "false");
     closeEnvelopeBtn.classList.remove("hidden");
+
+    if (letterHint) {
+      letterHint.textContent = "Take your time reading. Continue when you're ready.";
+    }
+    if (letterContinueBtn) {
+      letterContinueBtn.classList.remove("btn-secondary");
+      letterContinueBtn.classList.add("btn-primary");
+    }
 
     if (!envelopeOpenedOnce) {
       envelopeOpenedOnce = true;
@@ -161,6 +239,14 @@
     envelope.setAttribute("aria-expanded", "false");
     letterPaper.setAttribute("aria-hidden", "true");
     closeEnvelopeBtn.classList.add("hidden");
+
+    if (letterHint) {
+      letterHint.textContent = "Tap the blue wax seal to unfold your letter.";
+    }
+    if (letterContinueBtn) {
+      letterContinueBtn.classList.remove("btn-primary");
+      letterContinueBtn.classList.add("btn-secondary");
+    }
   }
 
   envelope.addEventListener("click", openEnvelope);
@@ -172,10 +258,13 @@
   });
   closeEnvelopeBtn.addEventListener("click", closeEnvelope);
 
-  /* ==================== FLOWERS FOR YOU (3D ASCII SUNFLOWERS + RANDOM MINION POP-UP) ==================== */
+  /* ==================== FLOWERS FOR YOU (FULL-SCREEN 3D ASCII SUNFLOWERS + MINION POP-UP) ==================== */
   const flowersHeading = $("#flowers-heading");
   const flowersSubheading = $("#flowers-subheading");
   const bloomBtn = $("#bloom-btn");
+  const replayFlowersBtn = $("#replay-flowers-btn");
+  const flowersNextBtn = $("#flowers-next-btn");
+  const flowersCompleteBar = $("#flowers-complete-bar");
   const asciiPlaceholder = $("#ascii-placeholder");
   const asciiCanvas = $("#ascii-canvas");
   const flowerNoteEl = $("#flower-note");
@@ -188,6 +277,7 @@
     flowersHeading.textContent = cfg.flowers.heading;
     flowersSubheading.textContent = cfg.flowers.subheading;
     bloomBtn.textContent = cfg.flowers.buttonText;
+    replayFlowersBtn.textContent = cfg.flowers.replayButtonText || "Grow Again (New Minion)";
   }
 
   const MINIONS = [
@@ -238,31 +328,169 @@
       pmGoggles.appendChild(eyeEl);
     });
 
-    // Restart pop-up animation cleanly
     minionPopup.classList.add("hidden");
     void minionPopup.offsetWidth;
     minionPopup.classList.remove("hidden");
   }
 
   const ASCII_RAMP = " .:-=+*#%@";
-  const COLS = 84;
-  const ROWS = 44;
-  const CELL_W = 6.5;
-  const CELL_H = 11.5;
-  asciiCanvas.width = Math.round(COLS * CELL_W);
-  asciiCanvas.height = Math.round(ROWS * CELL_H);
   const asciiCtx = asciiCanvas.getContext("2d");
 
+  // Responsive grid & reusable render buffers (no per-frame allocation)
+  let gridCols = 84;
+  let gridRows = 44;
+  let cellW = 7.5;
+  let cellH = 13;
+  let gridFontPx = 12;
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let zBuf = new Float32Array(gridCols * gridRows);
+  let charBuf = new Array(gridCols * gridRows).fill(" ");
+  let colorBuf = new Array(gridCols * gridRows).fill("");
+
+  // Explicit lifecycle state machine: idle -> generating -> settling -> complete
+  let flowerState = "idle";
   let flowerAnimId = null;
   let flowerStartTime = 0;
-  let minionShown = false;
+  let settleStartElapsed = 0;
+  let lastRenderedElapsed = 0;
+  let pausedAt = null;
+  let resizeTimer = null;
+  let activeArrangement = null;
 
-  const sparkles = Array.from({ length: 24 }, (_, i) => ({
-    angle: (i / 24) * Math.PI * 2 + (i % 3) * 0.4,
-    radius: 0.18 + (i % 5) * 0.18,
-    phase: (i * 0.17) % 1,
-    speed: 0.14 + (i % 4) * 0.035,
+  const SETTLE_DURATION = 1.2;
+
+  const sparkles = Array.from({ length: 42 }, (_, i) => ({
+    xNorm: ((i * 0.237) % 1) * 2 - 1,
+    phase: (i * 0.137) % 1,
+    speed: 0.14 + (i % 5) * 0.03,
+    zOff: ((i % 7) - 3) * 0.12,
   }));
+
+  function buildArrangement(vw, vh) {
+    // Choose flower count, positions, and timing intentionally for phone, tablet, or desktop
+    if (vw < 600) {
+      // Portrait phone: 5 distinct sunflowers arranged vertically/diagonally across the tall viewport
+      return {
+        dist: 4.8,
+        scaleX: 0.42,
+        scaleY: 0.25,
+        tieY: -1.18,
+        hasRibbon: true,
+        flowers: [
+          { hx: 0.0,   hy: 0.58,  hz: 0.04,  scale: 0.64, tiltZ: 0.0,   tiltY: 0.0,   stemDelay: 0.0,  stemDur: 1.45, headDelay: 1.1,  headDur: 1.1,  tied: true },
+          { hx: -0.78, hy: 0.02,  hz: 0.14,  scale: 0.56, tiltZ: 0.16,  tiltY: -0.16, stemDelay: 0.15, stemDur: 1.45, headDelay: 1.55, headDur: 1.1,  tied: true },
+          { hx: 0.78,  hy: 0.0,   hz: 0.12,  scale: 0.56, tiltZ: -0.16, tiltY: 0.16,  stemDelay: 0.25, stemDur: 1.45, headDelay: 2.0,  headDur: 1.1,  tied: true },
+          { hx: -0.68, hy: 1.24,  hz: -0.22, scale: 0.50, tiltZ: 0.12,  tiltY: -0.10, stemDelay: 0.35, stemDur: 1.55, headDelay: 2.45, headDur: 1.05, tied: true },
+          { hx: 0.70,  hy: 1.18,  hz: -0.20, scale: 0.50, tiltZ: -0.12, tiltY: 0.10,  stemDelay: 0.45, stemDur: 1.55, headDelay: 2.85, headDur: 1.05, tied: true },
+        ],
+        leaves: [
+          { baseX: 0, dirX: -1.05, dirZ: -0.16, height: 1.35, width: 0.20 },
+          { baseX: 0, dirX: 1.05,  dirZ: -0.16, height: 1.35, width: 0.20 },
+          { baseX: 0, dirX: -0.68, dirZ: 0.20,  height: 1.02, width: 0.16 },
+          { baseX: 0, dirX: 0.68,  dirZ: 0.20,  height: 1.02, width: 0.16 },
+          { baseX: 0, dirX: 0.0,   dirZ: -0.30, height: 1.50, width: 0.22 },
+        ],
+      };
+    }
+
+    if (vw < 1024) {
+      // Tablet: 7 distinct sunflowers spanning the wider frame
+      return {
+        dist: 4.8,
+        scaleX: 0.31,
+        scaleY: 0.27,
+        tieY: -1.08,
+        hasRibbon: true,
+        flowers: [
+          { hx: 0.0,   hy: 0.78,  hz: 0.02,  scale: 0.66, tiltZ: 0.0,   tiltY: 0.0,   stemDelay: 0.0,  stemDur: 1.4,  headDelay: 1.05, headDur: 1.1,  tied: true },
+          { hx: -0.92, hy: 0.14,  hz: 0.14,  scale: 0.58, tiltZ: 0.16,  tiltY: -0.18, stemDelay: 0.12, stemDur: 1.4,  headDelay: 1.5,  headDur: 1.1,  tied: true },
+          { hx: 0.92,  hy: 0.12,  hz: 0.12,  scale: 0.58, tiltZ: -0.16, tiltY: 0.18,  stemDelay: 0.22, stemDur: 1.4,  headDelay: 1.9,  headDur: 1.1,  tied: true },
+          { hx: -1.85, hy: 0.92,  hz: -0.20, scale: 0.56, tiltZ: 0.18,  tiltY: -0.14, stemDelay: 0.32, stemDur: 1.5,  headDelay: 2.3,  headDur: 1.05, tied: false, rootX: -1.50 },
+          { hx: 1.85,  hy: 0.90,  hz: -0.20, scale: 0.56, tiltZ: -0.18, tiltY: 0.14,  stemDelay: 0.42, stemDur: 1.5,  headDelay: 2.65, headDur: 1.05, tied: false, rootX: 1.50 },
+          { hx: -1.70, hy: -0.28, hz: 0.22,  scale: 0.48, tiltZ: 0.20,  tiltY: -0.16, stemDelay: 0.50, stemDur: 1.35, headDelay: 2.95, headDur: 1.0,  tied: false, rootX: -1.45 },
+          { hx: 1.70,  hy: -0.26, hz: 0.20,  scale: 0.48, tiltZ: -0.20, tiltY: 0.16,  stemDelay: 0.58, stemDur: 1.35, headDelay: 3.25, headDur: 1.0,  tied: false, rootX: 1.45 },
+        ],
+        leaves: [
+          { baseX: 0,     dirX: -1.05, dirZ: -0.18, height: 1.32, width: 0.20 },
+          { baseX: 0,     dirX: 1.05,  dirZ: -0.18, height: 1.32, width: 0.20 },
+          { baseX: 0,     dirX: 0.0,   dirZ: -0.32, height: 1.45, width: 0.22 },
+          { baseX: -1.35, dirX: -0.82, dirZ: -0.12, height: 1.10, width: 0.18 },
+          { baseX: 1.35,  dirX: 0.82,  dirZ: -0.12, height: 1.10, width: 0.18 },
+        ],
+      };
+    }
+
+    // Desktop (>1024px): 9 distinct sunflowers with clear breathing room across the full widescreen canvas
+    return {
+      dist: 4.8,
+      scaleX: 0.23,
+      scaleY: 0.28,
+      tieY: -1.02,
+      hasRibbon: true,
+      flowers: [
+        // Central hero tied bouquet
+        { hx: 0.0,   hy: 0.88,  hz: 0.02,  scale: 0.66, tiltZ: 0.0,   tiltY: 0.0,   stemDelay: 0.0,  stemDur: 1.35, headDelay: 1.0,  headDur: 1.1,  tied: true },
+        { hx: -0.95, hy: 0.18,  hz: 0.14,  scale: 0.58, tiltZ: 0.16,  tiltY: -0.18, stemDelay: 0.12, stemDur: 1.35, headDelay: 1.4,  headDur: 1.1,  tied: true },
+        { hx: 0.95,  hy: 0.18,  hz: 0.12,  scale: 0.58, tiltZ: -0.16, tiltY: 0.18,  stemDelay: 0.20, stemDur: 1.35, headDelay: 1.8,  headDur: 1.1,  tied: true },
+        // Left flanking meadow cluster
+        { hx: -2.05, hy: 0.98,  hz: -0.20, scale: 0.60, tiltZ: 0.14,  tiltY: -0.12, stemDelay: 0.30, stemDur: 1.45, headDelay: 2.15, headDur: 1.05, tied: false, rootX: -1.85 },
+        { hx: -3.05, hy: 0.24,  hz: -0.08, scale: 0.54, tiltZ: 0.20,  tiltY: -0.18, stemDelay: 0.42, stemDur: 1.45, headDelay: 2.5,  headDur: 1.05, tied: false, rootX: -2.60 },
+        { hx: -1.85, hy: -0.32, hz: 0.22,  scale: 0.48, tiltZ: 0.18,  tiltY: -0.14, stemDelay: 0.50, stemDur: 1.3,  headDelay: 2.85, headDur: 1.0,  tied: false, rootX: -1.75 },
+        // Right flanking meadow cluster
+        { hx: 2.05,  hy: 0.96,  hz: -0.20, scale: 0.60, tiltZ: -0.14, tiltY: 0.12,  stemDelay: 0.35, stemDur: 1.45, headDelay: 2.3,  headDur: 1.05, tied: false, rootX: 1.85 },
+        { hx: 3.05,  hy: 0.26,  hz: -0.08, scale: 0.54, tiltZ: -0.20, tiltY: 0.18,  stemDelay: 0.48, stemDur: 1.45, headDelay: 2.7,  headDur: 1.05, tied: false, rootX: 2.60 },
+        { hx: 1.85,  hy: -0.30, hz: 0.20,  scale: 0.48, tiltZ: -0.18, tiltY: 0.14,  stemDelay: 0.56, stemDur: 1.3,  headDelay: 3.05, headDur: 1.0,  tied: false, rootX: 1.75 },
+      ],
+      leaves: [
+        { baseX: 0,     dirX: -1.10, dirZ: -0.18, height: 1.32, width: 0.20 },
+        { baseX: 0,     dirX: 1.10,  dirZ: -0.18, height: 1.32, width: 0.20 },
+        { baseX: 0,     dirX: 0.0,   dirZ: -0.32, height: 1.42, width: 0.22 },
+        { baseX: -1.90, dirX: -0.95, dirZ: -0.14, height: 1.18, width: 0.20 },
+        { baseX: -1.90, dirX: 0.72,  dirZ: 0.16,  height: 0.92, width: 0.16 },
+        { baseX: 1.90,  dirX: 0.95,  dirZ: -0.14, height: 1.18, width: 0.20 },
+        { baseX: 1.90,  dirX: -0.72, dirZ: 0.16,  height: 0.92, width: 0.16 },
+      ],
+    };
+  }
+
+  function setupFlowerGrid() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (viewW < 520) {
+      gridFontPx = 11;
+      cellW = 6.8;
+      cellH = 12;
+    } else if (viewW < 960) {
+      gridFontPx = 12;
+      cellW = 7.4;
+      cellH = 13;
+    } else {
+      gridFontPx = 13;
+      cellW = 8.0;
+      cellH = 14;
+    }
+
+    const nextCols = Math.max(42, Math.min(180, Math.floor(viewW / cellW)));
+    const nextRows = Math.max(28, Math.min(92, Math.floor(viewH / cellH)));
+
+    asciiCanvas.width = Math.round(viewW * dpr);
+    asciiCanvas.height = Math.round(viewH * dpr);
+    asciiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (nextCols !== gridCols || nextRows !== gridRows) {
+      gridCols = nextCols;
+      gridRows = nextRows;
+      const size = gridCols * gridRows;
+      zBuf = new Float32Array(size);
+      charBuf = new Array(size);
+      colorBuf = new Array(size);
+    }
+
+    activeArrangement = buildArrangement(viewW, viewH);
+  }
 
   function getBouquetColor(kind, shade) {
     if (kind === "stem") {
@@ -271,7 +499,6 @@
       return "#2d6a4f";
     }
     if (kind === "seed") {
-      // Rich dark brown sunflower seed disk with golden-brown rim
       if (shade > 0.78) return "#b07d3b";
       if (shade > 0.52) return "#7f4f24";
       if (shade > 0.30) return "#583101";
@@ -285,7 +512,6 @@
     if (kind === "spark") {
       return shade > 0.55 ? "#fff9db" : "#ffe066";
     }
-    // Bright golden sunflower petals
     if (shade > 0.80) return "#fff6b3";
     if (shade > 0.60) return "#ffe14d";
     if (shade > 0.40) return "#f5b700";
@@ -304,33 +530,60 @@
     return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
   }
 
-  function renderSunflowerFrame(now) {
-    const elapsed = (now - flowerStartTime) / 1000;
-    // Grow from nowhere over 4.6 seconds
-    const totalProgress = Math.min(1, elapsed / 4.6);
-
-    if (totalProgress >= 0.92 && !minionShown) {
-      minionShown = true;
-      const noteText = (cfg.flowers && cfg.flowers.note) || "Sunflowers for you.";
-      flowerNoteEl.textContent = noteText;
-      flowerNoteEl.classList.remove("hidden");
-      bloomBtn.textContent = (cfg.flowers && cfg.flowers.replayButtonText) || "Grow Again (New Minion)";
-      showRandomMinion();
-      launchConfetti(65, 0.5);
+  function setNextButtonEnabled(enabled) {
+    if (enabled) {
+      flowersNextBtn.disabled = false;
+      flowersNextBtn.removeAttribute("aria-hidden");
+      flowersNextBtn.classList.remove("hidden");
+    } else {
+      flowersNextBtn.disabled = true;
+      flowersNextBtn.setAttribute("aria-hidden", "true");
+      flowersNextBtn.classList.add("hidden");
     }
+  }
 
-    const size = COLS * ROWS;
-    const zBuf = new Float32Array(size).fill(-1e9);
-    const charBuf = new Array(size).fill(" ");
-    const colorBuf = new Array(size).fill("");
+  function hideCompletionUI() {
+    flowersCompleteBar.classList.add("hidden");
+    minionPopup.classList.add("hidden");
+    setNextButtonEnabled(false);
+  }
 
-    // Gentle front-facing 3D sway
-    const rotY = Math.sin(elapsed * 0.55) * 0.22;
-    const rotX = 0.14 + Math.sin(elapsed * 0.4) * 0.03;
+  function revealCompletionUI() {
+    const noteText = (cfg.flowers && cfg.flowers.note) || "Sunflowers for you.";
+    flowerNoteEl.textContent = noteText;
+    flowersCompleteBar.classList.remove("hidden");
+    setNextButtonEnabled(true);
+    showRandomMinion();
+    launchConfetti(70, 0.5);
+    announce("Sunflowers finished growing. You can now continue to the next screen.");
+  }
+
+  function paintEmptyCanvas() {
+    asciiCtx.fillStyle = "#14171d";
+    asciiCtx.fillRect(0, 0, viewW, viewH);
+  }
+
+  function drawSunflowerScene(elapsed, settleProgress) {
+    if (!activeArrangement) setupFlowerGrid();
+    const layout = activeArrangement;
+
+    zBuf.fill(-1e9);
+    charBuf.fill(" ");
+    colorBuf.fill("");
+
+    // Gentle sway during growth, easing smoothly to a calm, balanced rest during settling
+    const swayDamp = 1 - easeOutCubic(settleProgress);
+    const rotY = Math.sin(elapsed * 0.52) * 0.16 * swayDamp;
+    const rotX = 0.12 + Math.sin(elapsed * 0.38) * 0.025 * swayDamp;
     const cosY = Math.cos(rotY);
     const sinY = Math.sin(rotY);
     const cosX = Math.cos(rotX);
     const sinX = Math.sin(rotX);
+
+    const projX = gridCols * layout.scaleX * layout.dist * 0.72;
+    const projY = gridRows * layout.scaleY * layout.dist * 0.78;
+    const centerCol = gridCols / 2;
+    const centerRow = gridRows / 2 + (viewW < 600 ? 2 : 3);
 
     function plot3D(x, y, z, shade, kind) {
       const x1 = x * cosY - z * sinY;
@@ -338,14 +591,12 @@
       const y2 = y * cosX - z1 * sinX;
       const z2 = y * sinX + z1 * cosX;
 
-      const dist = 4.1;
-      const invZ = 1 / (dist - z2);
-      // Shift slightly left (-3 cols) to give the popping-up Minion nice breathing room on the right
-      const px = Math.round(COLS / 2 - 3 + x1 * invZ * 62);
-      const py = Math.round(ROWS / 2 - y2 * invZ * 35 + 2);
+      const invZ = 1 / (layout.dist - z2);
+      const px = Math.round(centerCol + x1 * invZ * projX);
+      const py = Math.round(centerRow - y2 * invZ * projY);
 
-      if (px < 0 || px >= COLS || py < 0 || py >= ROWS) return;
-      const idx = py * COLS + px;
+      if (px < 0 || px >= gridCols || py < 0 || py >= gridRows) return;
+      const idx = py * gridCols + px;
       if (z2 > zBuf[idx]) {
         zBuf[idx] = z2;
         const clamped = Math.max(0.08, Math.min(0.99, shade));
@@ -359,41 +610,50 @@
       }
     }
 
-    const TIE_Y = -0.80;
-    const stemGrow = easeOutCubic(elapsed / 2.2);
-    const leafGrow = easeOutCubic((elapsed - 0.9) / 1.8);
-    const ribbonGrow = easeOutCubic((elapsed - 1.4) / 1.0);
+    const TIE_Y = layout.tieY;
+    const leafGrow = easeOutCubic((elapsed - 0.7) / 1.8);
+    const ribbonGrow = easeOutCubic((elapsed - 1.2) / 1.0);
 
-    // 1. Draw a single 3D Sunflower + Curved Stem growing up from nowhere
-    function drawSunflower(hx, hy, hz, maxScale, tiltZ, tiltY, headDelaySec) {
-      // Stem grows from bottom (-1.42) up to head position (hx, hy, hz)
-      const endX = -hx * 0.25;
-      const endY = -1.42;
-      const endZ = -hz * 0.22;
-      const maxSteps = Math.floor(36 * stemGrow);
+    function drawSingleSunflower(f) {
+      const stemGrow = easeOutCubic((elapsed - f.stemDelay) / f.stemDur);
+      if (stemGrow <= 0) return;
+
+      const endY = TIE_Y - 0.68;
+      const rootX = f.tied ? -f.hx * 0.24 : (f.rootX ?? f.hx * 0.85);
+      const rootZ = f.tied ? -f.hz * 0.22 : f.hz;
+      const maxSteps = Math.floor(32 * stemGrow);
 
       for (let si = 0; si <= maxSteps; si++) {
-        // u=0 is bottom end, u=1 is head base
-        const tFromBottom = si / 36;
+        const tFromBottom = si / 32;
         let sx, sy, sz;
-        if (tFromBottom <= 0.32) {
-          const u = tFromBottom / 0.32;
-          sx = endX * (1 - u);
-          sy = endY + u * (TIE_Y - endY);
-          sz = endZ * (1 - u);
+        if (f.tied) {
+          if (tFromBottom <= 0.30) {
+            const u = tFromBottom / 0.30;
+            sx = rootX * (1 - u);
+            sy = endY + u * (TIE_Y - endY);
+            sz = rootZ * (1 - u);
+          } else {
+            const u = (tFromBottom - 0.30) / 0.70;
+            const inv = 1 - u;
+            const cx = f.hx * 0.45;
+            const cy = (f.hy + TIE_Y) * 0.5;
+            const cz = f.hz * 0.45;
+            sx = 2 * inv * u * cx + u * u * f.hx;
+            sy = inv * inv * TIE_Y + 2 * inv * u * cy + u * u * f.hy;
+            sz = 2 * inv * u * cz + u * u * f.hz;
+          }
         } else {
-          const u = (tFromBottom - 0.32) / 0.68;
-          const inv = 1 - u;
-          const cx = hx * 0.45;
-          const cy = (hy + TIE_Y) * 0.5;
-          const cz = hz * 0.45;
-          sx = 2 * inv * u * cx + u * u * hx;
-          sy = inv * inv * TIE_Y + 2 * inv * u * cy + u * u * hy;
-          sz = 2 * inv * u * cz + u * u * hz;
+          const inv = 1 - tFromBottom;
+          const cx = (rootX + f.hx) * 0.5 + (f.hx < 0 ? -0.15 : 0.15);
+          const cy = (endY + f.hy) * 0.5;
+          sx = inv * inv * rootX + 2 * inv * tFromBottom * cx + tFromBottom * tFromBottom * f.hx;
+          sy = inv * inv * endY + 2 * inv * tFromBottom * cy + tFromBottom * tFromBottom * f.hy;
+          sz = rootZ + (f.hz - rootZ) * tFromBottom;
         }
-        for (let a = 0; a < 6; a++) {
-          const ang = (a / 6) * Math.PI * 2;
-          const rStem = 0.048;
+
+        for (let a = 0; a < 5; a++) {
+          const ang = (a / 5) * Math.PI * 2;
+          const rStem = 0.045;
           plot3D(
             sx + Math.cos(ang) * rStem,
             sy,
@@ -404,61 +664,59 @@
         }
       }
 
-      // Sunflower Head pops/grows from scale 0 -> maxScale!
-      const headT = (elapsed - headDelaySec) / 1.45;
+      const headT = (elapsed - f.headDelay) / f.headDur;
       if (headT <= 0) return;
-      const headScale = maxScale * Math.max(0, easeOutBack(headT));
+      const headScale = f.scale * Math.max(0, easeOutBack(headT));
       if (headScale < 0.04) return;
 
-      const cosTZ = Math.cos(tiltZ);
-      const sinTZ = Math.sin(tiltZ);
-      const cosTY = Math.cos(tiltY);
-      const sinTY = Math.sin(tiltY);
+      const cosTZ = Math.cos(f.tiltZ);
+      const sinTZ = Math.sin(f.tiltZ);
+      const cosTY = Math.cos(f.tiltY);
+      const sinTY = Math.sin(f.tiltY);
 
       const placeFace = (lx, ly, lz, shade, kind) => {
         const sx = lx * headScale;
         const sy = ly * headScale;
         const sz = lz * headScale;
-        // Tilt around Z then Y so each sunflower faces slightly outward like a bouquet
         const x1 = sx * cosTZ - sy * sinTZ;
         const y1 = sx * sinTZ + sy * cosTZ;
         const x2 = x1 * cosTY + sz * sinTY;
         const z2 = -x1 * sinTY + sz * cosTY;
-        plot3D(hx + x2, hy + y1, hz + z2, shade, kind);
+        plot3D(f.hx + x2, f.hy + y1, f.hz + z2, shade, kind);
       };
 
-      // A. Textured dark-brown seed center disk (dome facing forward +Z)
-      const diskR = 0.38;
-      for (let ri = 0; ri <= 10; ri++) {
-        const rFrac = ri / 10;
+      // Textured dark-brown seed center disk
+      const diskR = 0.37;
+      for (let ri = 0; ri <= 9; ri++) {
+        const rFrac = ri / 9;
         const r = rFrac * diskR;
-        const pts = Math.max(1, Math.round(rFrac * 24));
+        const pts = Math.max(1, Math.round(rFrac * 22));
         for (let ai = 0; ai < pts; ai++) {
           const ang = (ai / pts) * Math.PI * 2 + ri * 0.5;
           const lx = Math.cos(ang) * r;
           const ly = Math.sin(ang) * r;
           const lz = Math.sqrt(Math.max(0, 1 - rFrac * rFrac)) * 0.14;
-          // Golden-brown rim around dark textured seeds
-          const seedPattern = ((ai + ri) % 2 === 0 ? 0.12 : -0.06);
+          const seedPattern = (ai + ri) % 2 === 0 ? 0.12 : -0.06;
           const shade = rFrac > 0.82 ? 0.82 : 0.28 + (1 - rFrac) * 0.28 + seedPattern;
           placeFace(lx, ly, lz, shade, "seed");
         }
       }
 
-      // B. Two overlapping rings of radiating golden-yellow sunflower petals (16 per ring)
+      // Two overlapping rings of radiating golden-yellow petals (16 per ring)
+      const shimmerBoost = settleProgress > 0 ? Math.sin(settleProgress * Math.PI) * 0.10 : 0;
       for (let layer = 0; layer < 2; layer++) {
         const numPetals = 16;
         const angleOff = layer * (Math.PI / numPetals);
         const zOff = layer === 0 ? 0.02 : -0.05;
-        const lenScale = layer === 0 ? 0.52 : 0.58;
+        const lenScale = layer === 0 ? 0.50 : 0.56;
 
         for (let p = 0; p < numPetals; p++) {
           const baseAng = (p / numPetals) * Math.PI * 2 + angleOff;
           const cosA = Math.cos(baseAng);
           const sinA = Math.sin(baseAng);
 
-          for (let ui = 0; ui <= 11; ui++) {
-            const u = ui / 11; // 0 = near disk, 1 = pointed tip
+          for (let ui = 0; ui <= 10; ui++) {
+            const u = ui / 10;
             const rDist = diskR * 0.85 + u * lenScale;
             const halfW = Math.sin(u * Math.PI) * 0.115;
             const zCurve = zOff - Math.pow(u, 1.8) * 0.08;
@@ -468,7 +726,7 @@
               const lateral = v * halfW;
               const lx = cosA * rDist - sinA * lateral;
               const ly = sinA * rDist + cosA * lateral;
-              const shade = 0.35 + u * 0.52 + (1 - Math.abs(v)) * 0.12 + (layer === 0 ? 0.06 : -0.1);
+              const shade = 0.35 + u * 0.52 + (1 - Math.abs(v)) * 0.12 + (layer === 0 ? 0.06 : -0.1) + shimmerBoost;
               placeFace(lx, ly, zCurve, shade, "petal");
             }
           }
@@ -476,56 +734,47 @@
       }
     }
 
-    // 2. Broad Green Leaves growing out from the tie knot
+    // Broad green leaves framing the stems
     if (leafGrow > 0.01) {
-      const leafConfigs = [
-        { dirX: -1.12, dirZ: -0.18, height: 1.32, width: 0.20 },
-        { dirX: 1.12,  dirZ: -0.18, height: 1.32, width: 0.20 },
-        { dirX: -0.72, dirZ: 0.20,  height: 0.98, width: 0.16 },
-        { dirX: 0.72,  dirZ: 0.20,  height: 0.98, width: 0.16 },
-        { dirX: 0.0,   dirZ: -0.32, height: 1.48, width: 0.22 },
-      ];
-      leafConfigs.forEach((lf) => {
-        const steps = Math.floor(22 * leafGrow);
+      layout.leaves.forEach((lf) => {
+        const steps = Math.floor(20 * leafGrow);
         for (let li = 0; li <= steps; li++) {
-          const u = li / 22;
+          const u = li / 20;
           const reach = Math.pow(u, 0.85);
-          const lx = lf.dirX * reach;
+          const lx = lf.baseX + lf.dirX * reach;
           const ly = TIE_Y + Math.sin(u * Math.PI * 0.62) * lf.height;
           const lz = lf.dirZ * reach - u * 0.12;
           const w = Math.sin(u * Math.PI) * lf.width;
-          for (let wi = -4; wi <= 4; wi++) {
-            const v = wi / 4;
+          for (let wi = -3; wi <= 3; wi++) {
+            const v = wi / 3;
             plot3D(lx + v * w * 0.55, ly, lz + v * w * 0.75, 0.36 + u * 0.44 - Math.abs(v) * 0.12, "stem");
           }
         }
       });
     }
 
-    // 3. Three Big Sunflowers arranged as a cohesive bouquet
-    drawSunflower(0.0,   0.62, -0.05, 0.88,  0.0,   0.0,  1.6);
-    drawSunflower(-0.76, 0.18,  0.14, 0.78,  0.18, -0.22, 2.2);
-    drawSunflower(0.76,  0.18,  0.12, 0.78, -0.18,  0.22, 2.8);
+    // Draw all sunflowers in the responsive arrangement
+    layout.flowers.forEach(drawSingleSunflower);
 
-    // 4. Denim-Blue Ribbon & Bow tying the bouquet together
-    if (ribbonGrow > 0.01) {
+    // Denim-Blue Ribbon & Bow tying the central bouquet
+    if (layout.hasRibbon && ribbonGrow > 0.01) {
       const rScale = ribbonGrow;
       for (let ry = -1; ry <= 1; ry++) {
-        for (let a = 0; a < 24; a++) {
-          const ang = (a / 24) * Math.PI * 2;
+        for (let a = 0; a < 22; a++) {
+          const ang = (a / 22) * Math.PI * 2;
           plot3D(Math.cos(ang) * 0.18 * rScale, TIE_Y + ry * 0.055, Math.sin(ang) * 0.16 * rScale, 0.52 + Math.sin(ang) * 0.28, "ribbon");
         }
       }
       for (const side of [-1, 1]) {
-        for (let bi = 0; bi <= 18; bi++) {
-          const t = (bi / 18) * Math.PI * 2;
+        for (let bi = 0; bi <= 16; bi++) {
+          const t = (bi / 16) * Math.PI * 2;
           const bx = side * (0.14 + Math.cos(t) * 0.22) * rScale;
           const by = TIE_Y + Math.sin(t) * 0.14 * rScale + 0.02;
           const bz = 0.18 + Math.sin(t) * 0.05;
           plot3D(bx, by, bz, 0.62 + Math.cos(t) * 0.22, "ribbon");
         }
-        for (let ti = 0; ti <= 14; ti++) {
-          const u = (ti / 14) * rScale;
+        for (let ti = 0; ti <= 12; ti++) {
+          const u = (ti / 12) * rScale;
           const tx = side * (0.06 + u * 0.34);
           const ty = TIE_Y - 0.04 - u * 0.48;
           const tz = 0.18 + Math.sin(u * Math.PI) * 0.06;
@@ -535,71 +784,205 @@
       }
     }
 
-    // 5. Soft Golden Sparkles floating upward once sunflowers appear
-    if (elapsed > 2.0) {
-      const spAlpha = Math.min(1, (elapsed - 2.0) / 1.2);
+    // Soft golden sparkles drifting upward across the arrangement
+    if (elapsed > 1.4) {
+      const spAlpha = Math.min(1, (elapsed - 1.4) / 1.0);
+      const spreadX = viewW < 600 ? 1.15 : viewW < 1024 ? 2.1 : 3.2;
       sparkles.forEach((sp) => {
         const prog = (elapsed * sp.speed + sp.phase) % 1;
-        const sy = 0.35 + prog * 1.45;
-        const sr = sp.radius * (0.7 + prog * 0.8);
-        const sx = Math.cos(sp.angle + elapsed * 0.25) * sr * 1.5;
-        const sz = Math.sin(sp.angle + elapsed * 0.25) * sr;
+        const sx = sp.xNorm * spreadX;
+        const sy = -0.3 + prog * 2.1;
         const fade = Math.sin(prog * Math.PI) * spAlpha;
-        if (fade > 0.18) {
-          plot3D(sx, sy, sz, fade, "spark");
+        if (fade > 0.2) {
+          plot3D(sx, sy, sp.zOff, fade, "spark");
         }
       });
     }
 
-    // Paint monospace ASCII grid onto dark terminal canvas
-    asciiCtx.fillStyle = "#181a20";
-    asciiCtx.fillRect(0, 0, asciiCanvas.width, asciiCanvas.height);
-    asciiCtx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"; /* taste-skill-ignore */
+    // Paint monospace ASCII grid onto the full-viewport canvas
+    asciiCtx.fillStyle = "#14171d";
+    asciiCtx.fillRect(0, 0, viewW, viewH);
+    asciiCtx.font = `600 ${gridFontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`; /* taste-skill-ignore */
     asciiCtx.textBaseline = "top";
 
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const idx = r * COLS + c;
+    const offsetX = Math.max(0, (viewW - gridCols * cellW) / 2);
+    const offsetY = Math.max(0, (viewH - gridRows * cellH) / 2);
+
+    for (let r = 0; r < gridRows; r++) {
+      const yPos = offsetY + r * cellH;
+      const rowStart = r * gridCols;
+      for (let c = 0; c < gridCols; c++) {
+        const idx = rowStart + c;
         const ch = charBuf[idx];
         if (ch === " ") continue;
         asciiCtx.fillStyle = colorBuf[idx] || "#ffe14d";
-        asciiCtx.fillText(ch, c * CELL_W, r * CELL_H);
+        asciiCtx.fillText(ch, offsetX + c * cellW, yPos);
       }
     }
+  }
 
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      flowerAnimId = requestAnimationFrame(renderSunflowerFrame);
+  function isGenerationFinished(elapsed) {
+    if (!activeArrangement) return false;
+    const leavesDone = elapsed >= 2.5;
+    const ribbonDone = !activeArrangement.hasRibbon || elapsed >= 2.2;
+    const flowersDone = activeArrangement.flowers.every(
+      (f) => elapsed >= f.stemDelay + f.stemDur && elapsed >= f.headDelay + f.headDur
+    );
+    return leavesDone && ribbonDone && flowersDone;
+  }
+
+  function stopFlowerLoop() {
+    if (flowerAnimId) {
+      cancelAnimationFrame(flowerAnimId);
+      flowerAnimId = null;
+    }
+  }
+
+  function tickFlowerAnimation(now) {
+    if (activeScreenName !== "flowers" || document.hidden) {
+      flowerAnimId = null;
+      return;
+    }
+
+    const elapsed = (now - flowerStartTime) / 1000;
+    lastRenderedElapsed = elapsed;
+
+    if (flowerState === "generating") {
+      drawSunflowerScene(elapsed, 0);
+      if (isGenerationFinished(elapsed)) {
+        flowerState = "settling";
+        settleStartElapsed = elapsed;
+      }
+      flowerAnimId = requestAnimationFrame(tickFlowerAnimation);
+      return;
+    }
+
+    if (flowerState === "settling") {
+      const settleProgress = Math.min(1, (elapsed - settleStartElapsed) / SETTLE_DURATION);
+      drawSunflowerScene(elapsed, settleProgress);
+      if (settleProgress >= 1) {
+        flowerState = "complete";
+        stopFlowerLoop();
+        revealCompletionUI();
+        return;
+      }
+      flowerAnimId = requestAnimationFrame(tickFlowerAnimation);
     }
   }
 
   function startSunflowerShader() {
-    if (flowerAnimId) cancelAnimationFrame(flowerAnimId);
-    asciiPlaceholder.classList.add("hidden");
-    asciiCanvas.classList.remove("hidden");
-    flowerNoteEl.classList.add("hidden");
-    minionPopup.classList.add("hidden");
-    minionShown = false;
+    stopFlowerLoop();
+    setupFlowerGrid();
+    hideCompletionUI();
+    isNavigatingFromFlowers = false;
+    pausedAt = null;
+
+    asciiPlaceholder.classList.add("is-fading");
+    setTimeout(() => {
+      if (flowerState !== "idle") {
+        asciiPlaceholder.classList.add("hidden");
+      }
+    }, 380);
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      flowerStartTime = performance.now() - 5000;
-      renderSunflowerFrame(performance.now());
+      const finalElapsed = 6.0;
+      lastRenderedElapsed = finalElapsed;
+      flowerState = "complete";
+      asciiPlaceholder.classList.add("hidden");
+      drawSunflowerScene(finalElapsed, 1);
+      revealCompletionUI();
       return;
     }
 
+    flowerState = "generating";
     flowerStartTime = performance.now();
-    flowerAnimId = requestAnimationFrame(renderSunflowerFrame);
+    announce("Growing sunflowers across the screen.");
+    flowerAnimId = requestAnimationFrame(tickFlowerAnimation);
   }
 
+  canLeaveFlowersViaNext = () => flowerState === "complete";
+
+  onFlowersEnter = () => {
+    setupFlowerGrid();
+    if (flowerState === "complete") {
+      asciiPlaceholder.classList.add("hidden");
+      drawSunflowerScene(lastRenderedElapsed, 1);
+      flowersCompleteBar.classList.remove("hidden");
+      setNextButtonEnabled(true);
+    } else if (flowerState === "generating" || flowerState === "settling") {
+      hideCompletionUI();
+      if (pausedAt !== null) {
+        flowerStartTime += performance.now() - pausedAt;
+        pausedAt = null;
+      }
+      if (!flowerAnimId) {
+        flowerAnimId = requestAnimationFrame(tickFlowerAnimation);
+      }
+    } else {
+      paintEmptyCanvas();
+      asciiPlaceholder.classList.remove("hidden", "is-fading");
+      hideCompletionUI();
+    }
+  };
+
+  onFlowersLeave = () => {
+    stopFlowerLoop();
+    if (flowerState === "generating" || flowerState === "settling") {
+      pausedAt = performance.now();
+    }
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (activeScreenName !== "flowers") return;
+    if (document.hidden) {
+      if (flowerState === "generating" || flowerState === "settling") {
+        stopFlowerLoop();
+        pausedAt = performance.now();
+      }
+    } else if ((flowerState === "generating" || flowerState === "settling") && !flowerAnimId) {
+      if (pausedAt !== null) {
+        flowerStartTime += performance.now() - pausedAt;
+        pausedAt = null;
+      }
+      flowerAnimId = requestAnimationFrame(tickFlowerAnimation);
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (activeScreenName !== "flowers") return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      setupFlowerGrid();
+      if (flowerState === "complete") {
+        drawSunflowerScene(lastRenderedElapsed, 1);
+      } else if (flowerState === "idle") {
+        paintEmptyCanvas();
+      }
+    }, 150);
+  });
+
   bloomBtn.addEventListener("click", startSunflowerShader);
+  replayFlowersBtn.addEventListener("click", startSunflowerShader);
 
   /* ==================== FLIP CARDS ==================== */
   const flipGrid = $("#flip-grid");
   const flipProgress = $("#flip-progress");
   const totalCards = cfg.flipCards.length;
   const openedSet = new Set();
+  let flipCompleteCelebrated = false;
 
   function updateFlipProgress() {
-    flipProgress.textContent = `${openedSet.size} of ${totalCards} opened`;
+    if (openedSet.size >= totalCards && totalCards > 0) {
+      flipProgress.textContent = `All ${totalCards} of ${totalCards} opened!`;
+      flipProgress.classList.add("is-complete");
+      if (!flipCompleteCelebrated) {
+        flipCompleteCelebrated = true;
+        launchConfetti(45, 0.45);
+      }
+    } else {
+      flipProgress.textContent = `${openedSet.size} of ${totalCards} opened`;
+      flipProgress.classList.remove("is-complete");
+    }
   }
   updateFlipProgress();
 
@@ -641,14 +1024,24 @@
   const musicArtist = $("#music-artist");
   const bgAudio = $("#bg-audio");
 
+  let useExternalAudio = Boolean(cfg.music.audioSrc);
   $("#music-title").textContent = cfg.music.title;
-  if (cfg.music.audioSrc) {
+  if (useExternalAudio) {
     bgAudio.src = cfg.music.audioSrc;
+    bgAudio.addEventListener("error", () => {
+      // Gracefully fall back to built-in birthday melody if custom audio file fails to load
+      useExternalAudio = false;
+      if (isPlaying && !userManuallyPaused) {
+        isPlaying = false;
+        startMusic().catch(() => {});
+      }
+    });
   }
 
   let isPlaying = false;
   let audioCtx = null;
   let chimeTimer = null;
+  let melodySessionId = 0;
   let userManuallyPaused = false;
 
   const MELODY = [
@@ -676,13 +1069,13 @@
     osc.stop(now + duration + 0.4);
   }
 
-  function startMusicBoxLoop(index = 0) {
-    if (!isPlaying) return;
+  function startMusicBoxLoop(index, sessionId) {
+    if (!isPlaying || sessionId !== melodySessionId) return;
     const [freq, dur] = MELODY[index];
     playMusicBoxNote(freq, dur);
     const nextIdx = (index + 1) % MELODY.length;
     const delayMs = dur * 1000 + (nextIdx === 0 ? 1200 : 60);
-    chimeTimer = setTimeout(() => startMusicBoxLoop(nextIdx), delayMs);
+    chimeTimer = setTimeout(() => startMusicBoxLoop(nextIdx, sessionId), delayMs);
   }
 
   const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.75v8.5l7.5-4.25-7.5-4.25z"/></svg>';
@@ -694,7 +1087,7 @@
     musicBtn.setAttribute("aria-pressed", String(playing));
     musicIcon.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
     if (playing) {
-      musicArtist.textContent = cfg.music.audioSrc ? cfg.music.artist : "Playing birthday melody";
+      musicArtist.textContent = useExternalAudio ? cfg.music.artist : "Playing birthday melody";
     } else if (waitingForTap) {
       musicArtist.textContent = "Tap anywhere to start";
     } else {
@@ -705,31 +1098,42 @@
   async function startMusic() {
     if (isPlaying || userManuallyPaused) return true;
 
-    if (cfg.music.audioSrc) {
+    if (useExternalAudio) {
       try {
         await bgAudio.play();
         setMusicState(true);
         return true;
-      } catch {
-        setMusicState(false, true);
-        return false;
+      } catch (err) {
+        if (err && err.name === "NotAllowedError") {
+          setMusicState(false, true);
+          return false;
+        }
+        // Fallback to built-in chime if external file cannot play
+        useExternalAudio = false;
       }
     }
 
-    // Built-in Web Audio chime
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      setMusicState(false, false);
+      return false;
+    }
+
     if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx = new AudioCtx();
     }
     if (audioCtx.state === "suspended") {
       try {
         await audioCtx.resume();
       } catch {
-        // Browser blocked before gesture
+        // Browser blocked before user gesture
       }
     }
     if (audioCtx.state === "running") {
+      clearTimeout(chimeTimer);
+      melodySessionId += 1;
       setMusicState(true);
-      startMusicBoxLoop(0);
+      startMusicBoxLoop(0, melodySessionId);
       return true;
     }
 
@@ -738,11 +1142,15 @@
   }
 
   function pauseMusic() {
+    melodySessionId += 1;
+    clearTimeout(chimeTimer);
+    chimeTimer = null;
     setMusicState(false, false);
-    if (cfg.music.audioSrc) {
+    if (useExternalAudio) {
       bgAudio.pause();
-    } else {
-      clearTimeout(chimeTimer);
+    }
+    if (audioCtx && audioCtx.state === "running") {
+      audioCtx.suspend().catch(() => {});
     }
   }
 
@@ -753,24 +1161,30 @@
       pauseMusic();
     } else {
       userManuallyPaused = false;
-      startMusic();
+      startMusic().catch(() => {});
     }
   });
 
   // Try passive autoplay immediately on load; if blocked, start on first user tap/key anywhere
-  startMusic().then((started) => {
-    if (started) return;
-    const startOnGesture = async () => {
-      if (userManuallyPaused || isPlaying) return;
-      const ok = await startMusic();
-      if (ok) {
-        document.removeEventListener("pointerdown", startOnGesture);
-        document.removeEventListener("keydown", startOnGesture);
-      }
-    };
-    document.addEventListener("pointerdown", startOnGesture, { passive: true });
-    document.addEventListener("keydown", startOnGesture, { passive: true });
-  });
+  startMusic()
+    .then((started) => {
+      if (started) return;
+      const startOnGesture = async () => {
+        if (userManuallyPaused || isPlaying) {
+          document.removeEventListener("pointerdown", startOnGesture);
+          document.removeEventListener("keydown", startOnGesture);
+          return;
+        }
+        const ok = await startMusic().catch(() => false);
+        if (ok) {
+          document.removeEventListener("pointerdown", startOnGesture);
+          document.removeEventListener("keydown", startOnGesture);
+        }
+      };
+      document.addEventListener("pointerdown", startOnGesture, { passive: true });
+      document.addEventListener("keydown", startOnGesture, { passive: true });
+    })
+    .catch(() => {});
 
   /* ==================== BIRTHDAY CAKE & CANDLES ==================== */
   const candles = $$(".candle");
@@ -781,56 +1195,131 @@
   const wishBanner = $("#wish-banner");
   const micHint = $("#mic-hint");
 
-  let micStream = null;
-  let micRaf = null;
+  const MIC_BTN_DEFAULT_HTML = micBlowBtn.innerHTML;
 
-  function stopMic() {
-    if (micRaf) cancelAnimationFrame(micRaf);
-    micRaf = null;
+  let micStream = null;
+  let micAudioCtx = null;
+  let micRaf = null;
+  let isRequestingMic = false;
+  let celebrationTriggered = false;
+  let wishRevealTimer = null;
+  let blowAllTimers = [];
+  const smokeTimers = new Map();
+
+  function clearCakeTimers() {
+    clearTimeout(wishRevealTimer);
+    wishRevealTimer = null;
+    blowAllTimers.forEach((id) => clearTimeout(id));
+    blowAllTimers = [];
+    smokeTimers.forEach((id) => clearTimeout(id));
+    smokeTimers.clear();
+  }
+
+  function stopMic(keepHint = false) {
+    if (micRaf) {
+      cancelAnimationFrame(micRaf);
+      micRaf = null;
+    }
     if (micStream) {
       micStream.getTracks().forEach((t) => t.stop());
       micStream = null;
     }
-    micHint.classList.add("hidden");
-  }
-
-  function checkAllBlown() {
-    const anyLit = candles.some((c) => c.dataset.lit === "true");
-    if (!anyLit) {
-      stopMic();
-      wishBanner.textContent = cfg.cake.wishMessage;
-      wishBanner.classList.remove("hidden");
-      blowAllBtn.classList.add("hidden");
-      micBlowBtn.classList.add("hidden");
-      wishContinueBtn.classList.remove("hidden");
-      relightBtn.classList.remove("hidden");
-      launchConfetti(140, 0.55);
+    if (micAudioCtx) {
+      const ctxToClose = micAudioCtx;
+      micAudioCtx = null;
+      ctxToClose.close().catch(() => {});
+    }
+    micBlowBtn.classList.remove("is-listening");
+    micBlowBtn.setAttribute("aria-pressed", "false");
+    micBlowBtn.innerHTML = MIC_BTN_DEFAULT_HTML;
+    if (!keepHint) {
+      micHint.classList.add("hidden");
     }
   }
 
-  function extinguishCandle(candle) {
+  onWishLeave = () => stopMic();
+  window.addEventListener("pagehide", () => stopMic());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && micStream) {
+      stopMic();
+    }
+  });
+
+  function checkAllBlown() {
+    if (celebrationTriggered) return;
+    const anyLit = candles.some((c) => c.dataset.lit === "true");
+    if (!anyLit) {
+      celebrationTriggered = true;
+      stopMic();
+      blowAllBtn.classList.add("hidden");
+      micBlowBtn.classList.add("hidden");
+      launchConfetti(140, 0.55);
+
+      clearTimeout(wishRevealTimer);
+      const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260;
+      wishRevealTimer = setTimeout(() => {
+        wishBanner.textContent = cfg.cake.wishMessage;
+        wishBanner.classList.remove("hidden");
+        wishContinueBtn.classList.remove("hidden");
+        relightBtn.classList.remove("hidden");
+      }, delay);
+    }
+  }
+
+  function extinguishCandle(candle, silent = false) {
     if (candle.dataset.lit === "false") return;
+    const idx = candles.indexOf(candle) + 1;
     candle.dataset.lit = "false";
+    candle.setAttribute("aria-pressed", "true");
+    candle.setAttribute("aria-label", `Candle ${idx}, blown out`);
     candle.classList.add("just-blown");
-    setTimeout(() => candle.classList.remove("just-blown"), 950);
+    if (smokeTimers.has(candle)) {
+      clearTimeout(smokeTimers.get(candle));
+    }
+    const tid = setTimeout(() => {
+      candle.classList.remove("just-blown");
+      smokeTimers.delete(candle);
+    }, 950);
+    smokeTimers.set(candle, tid);
+
+    const remaining = candles.filter((c) => c.dataset.lit === "true").length;
+    if (!silent) {
+      announce(
+        remaining > 0
+          ? `Candle ${idx} blown out. ${remaining} ${remaining === 1 ? "candle" : "candles"} left.`
+          : "All candles blown out!"
+      );
+    }
     checkAllBlown();
   }
 
   candles.forEach((candle) => {
-    candle.addEventListener("click", () => extinguishCandle(candle));
+    candle.addEventListener("click", () => extinguishCandle(candle, false));
   });
 
   function blowAllCandles() {
+    if (celebrationTriggered) return;
+    stopMic();
+    blowAllTimers.forEach((id) => clearTimeout(id));
+    blowAllTimers = [];
+    announce("Blowing out all candles.");
     candles.forEach((candle, i) => {
-      setTimeout(() => extinguishCandle(candle), i * 85);
+      if (candle.dataset.lit === "false") return;
+      const tid = setTimeout(() => extinguishCandle(candle, true), i * 85);
+      blowAllTimers.push(tid);
     });
   }
 
   blowAllBtn.addEventListener("click", blowAllCandles);
 
   relightBtn.addEventListener("click", () => {
-    candles.forEach((c) => {
+    clearCakeTimers();
+    stopMic();
+    celebrationTriggered = false;
+    candles.forEach((c, i) => {
       c.dataset.lit = "true";
+      c.setAttribute("aria-pressed", "false");
+      c.setAttribute("aria-label", `Blow out candle ${i + 1}`);
       c.classList.remove("just-blown");
     });
     wishBanner.classList.add("hidden");
@@ -838,45 +1327,105 @@
     relightBtn.classList.add("hidden");
     blowAllBtn.classList.remove("hidden");
     micBlowBtn.classList.remove("hidden");
+    announce("All five candles relit.");
   });
 
   micBlowBtn.addEventListener("click", async () => {
+    if (isRequestingMic) return;
     if (micStream) {
       stopMic();
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      micHint.textContent = "Microphone isn't supported in this browser — tap the candles or use the button!";
+      micHint.textContent = "Microphone isn't supported in this browser. Tap the candles or use the button instead.";
       micHint.classList.remove("hidden");
       return;
     }
+
+    isRequestingMic = true;
+    micHint.textContent = "Requesting microphone access...";
+    micHint.classList.remove("hidden");
+
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const ctxMic = new (window.AudioContext || window.webkitAudioContext)();
-      const source = ctxMic.createMediaStreamSource(micStream);
-      const analyser = ctxMic.createAnalyser();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (activeScreenName !== "wish" || celebrationTriggered) {
+        stream.getTracks().forEach((t) => t.stop());
+        micHint.classList.add("hidden");
+        return;
+      }
+
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) {
+        stream.getTracks().forEach((t) => t.stop());
+        micHint.textContent = "Audio detection isn't supported here. Tap the candles to blow them out.";
+        return;
+      }
+
+      micStream = stream;
+      micAudioCtx = new AudioCtx();
+      if (micAudioCtx.state === "suspended") {
+        await micAudioCtx.resume().catch(() => {});
+      }
+
+      const source = micAudioCtx.createMediaStreamSource(micStream);
+      const analyser = micAudioCtx.createAnalyser();
       analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.5;
       source.connect(analyser);
 
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      micHint.textContent = "Listening... blow gently into your microphone.";
-      micHint.classList.remove("hidden");
+      micBlowBtn.classList.add("is-listening");
+      micBlowBtn.setAttribute("aria-pressed", "true");
+      micBlowBtn.textContent = "Stop Listening";
+      micHint.textContent = "Listening... blow steadily into your microphone.";
 
-      const listen = () => {
-        if (!micStream) return;
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const calibrationStart = performance.now();
+      let baselineSum = 0;
+      let baselineCount = 0;
+      let ambientFloor = 22;
+      let sustainedFrames = 0;
+
+      const listen = (now) => {
+        if (!micStream || !micAudioCtx) return;
         analyser.getByteFrequencyData(data);
-        const avg = data.reduce((sum, v) => sum + v, 0) / data.length;
-        if (avg > 42) {
-          blowAllCandles();
-          ctxMic.close();
-          return;
+        // Focus on lower/mid-band energy where gentle blowing air lives
+        let sum = 0;
+        const binLimit = Math.min(48, data.length);
+        for (let i = 0; i < binLimit; i++) {
+          sum += data[i];
         }
+        const level = sum / binLimit;
+
+        if (now - calibrationStart < 350) {
+          baselineSum += level;
+          baselineCount += 1;
+          ambientFloor = baselineSum / baselineCount;
+        } else {
+          const threshold = Math.max(40, ambientFloor + 22);
+          if (level > threshold) {
+            sustainedFrames += 1;
+            if (sustainedFrames >= 10) {
+              blowAllCandles();
+              return;
+            }
+          } else {
+            sustainedFrames = Math.max(0, sustainedFrames - 1);
+          }
+        }
+
         micRaf = requestAnimationFrame(listen);
       };
-      listen();
-    } catch {
-      micHint.textContent = "Microphone access was declined — no worries, tap the candles to blow them out!";
+      micRaf = requestAnimationFrame(listen);
+    } catch (err) {
+      stopMic(true);
+      if (err && (err.name === "NotFoundError" || err.name === "DevicesNotFoundError")) {
+        micHint.textContent = "No microphone was found. Tap the candles or use the button instead.";
+      } else {
+        micHint.textContent = "Microphone access wasn't granted. Tap the candles or use the button instead.";
+      }
       micHint.classList.remove("hidden");
+    } finally {
+      isRequestingMic = false;
     }
   });
 })();
