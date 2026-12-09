@@ -1,4 +1,4 @@
-# Happy Birthday, Gabby!
+# Happy Birthday!
 
 A lightweight, Minion-themed interactive birthday website built with pure HTML, CSS, and JavaScript (no build step required).
 
