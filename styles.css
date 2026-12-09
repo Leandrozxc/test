@@ -1622,7 +1622,7 @@ body.is-flowers-fullscreen .music-pill {
 .flip-card {
   background: transparent;
   perspective: 1000px;
-  height: 200px;
+  height: 245px;
   cursor: pointer;
   border: none;
   padding: 0;
@@ -1750,9 +1750,9 @@ body.is-flowers-fullscreen .music-pill {
 
 .flip-back p {
   margin: 0;
-  font-size: var(--text-body);
+  font-size: 0.94rem;
   color: var(--ink);
-  line-height: 1.5;
+  line-height: 1.45;
   position: relative;
   z-index: 1;
 }
@@ -1939,7 +1939,7 @@ body.is-flowers-fullscreen .music-pill {
   }
 
   .flip-card {
-    height: 170px;
+    height: 225px;
   }
 }
 

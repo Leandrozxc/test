@@ -48,34 +48,34 @@ window.BIRTHDAY_CONFIG = {
   // Flip Cards: "Reasons I Appreciate You" & Inside Jokes
   flipCards: [
     {
-      tag: "Favorite Sound",
-      frontTitle: "Your laugh",
-      backText: "It is genuinely my favorite sound in the entire world. Instant sunshine.",
-    },
-    {
-      tag: "Everyday Magic",
-      frontTitle: "Little moments",
-      backText: "How you turn even a boring Tuesday into something I look forward to.",
-    },
-    {
-      tag: "Big Heart",
-      frontTitle: "Your kindness",
-      backText: "The way you care so deeply for the people around you inspires me every day.",
+      tag: "Genuine",
+      frontTitle: "Your Face",
+      backText: "Effortlessly beautiful, brooo. And just so you know, every compliment I've ever given you is genuine. No exaggerations, promise HAHAHA.",
     },
     {
       tag: "After Hours",
-      frontTitle: "Late-night talks",
-      backText: "From silly inside jokes to talking about the future, I never want them to end.",
+      frontTitle: "Late-Night Talks",
+      backText: "Bahalag makatulgan usahay, what's important is that we still make time to talk. Even the simplest conversations with you are something I look forward to.",
     },
     {
-      tag: "Just Us",
-      frontTitle: "Our inside joke",
-      backText: "Replace this with your favorite inside joke that only the two of you get!",
+      tag: "Everyday Magic",
+      frontTitle: "Every Day",
+      backText: "You have this little way of making ordinary days feel special. Somehow, you're becoming one of the things I look forward to every day.",
+    },
+    {
+      tag: "Big Heart",
+      frontTitle: "Your Kindness",
+      backText: "You always seem to put the people around you first, and I genuinely admire that about you. Grabe imong kabuotan gud, although sometimes I wish you'd save a little of that kindness for yourself too. Some people don't deserve it, tsk.",
     },
     {
       tag: "Always",
-      frontTitle: "Just being you",
-      backText: "You don't even have to try. You make life softer, warmer, and so much happier.",
+      frontTitle: "Just Be You",
+      backText: "Never let the negativity of this world change the person you are. Keep being you, bro. You don't have to become someone else just to be accepted by people who don't appreciate you.",
+    },
+    {
+      tag: "For You",
+      frontTitle: "Good Things Ahead",
+      backText: "May everything fall into place for you, Gabby. I hope life becomes a little kinder, your worries become lighter, and all the things you've been working and wishing for eventually find their way to you.",
     },
   ],
 
