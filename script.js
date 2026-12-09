@@ -1195,31 +1195,11 @@
     flipGrid.appendChild(btn);
   });
 
-  /* ==================== PASSIVE AUTOPLAY MUSIC ==================== */
+  /* ==================== PASSIVE AUTOPLAY MUSIC (NATIVE <audio> + GENERATED WAV) ==================== */
   const musicBtn = $("#music-toggle");
   const musicIcon = $("#music-icon");
   const musicArtist = $("#music-artist");
   const bgAudio = $("#bg-audio");
-
-  let useExternalAudio = Boolean(cfg.music.audioSrc);
-  $("#music-title").textContent = cfg.music.title;
-  if (useExternalAudio) {
-    bgAudio.src = cfg.music.audioSrc;
-    bgAudio.addEventListener("error", () => {
-      // Gracefully fall back to built-in birthday melody if custom audio file fails to load
-      useExternalAudio = false;
-      if (isPlaying && !userManuallyPaused) {
-        isPlaying = false;
-        startMusic().catch(() => { });
-      }
-    });
-  }
-
-  let isPlaying = false;
-  let audioCtx = null;
-  let chimeTimer = null;
-  let melodySessionId = 0;
-  let userManuallyPaused = false;
 
   const MELODY = [
     [392.0, 0.35], [392.0, 0.25], [440.0, 0.55], [392.0, 0.55], [523.25, 0.55], [493.88, 1.0],
@@ -1228,32 +1208,104 @@
     [698.46, 0.35], [698.46, 0.25], [659.25, 0.55], [523.25, 0.55], [587.33, 0.55], [523.25, 1.2],
   ];
 
-  function playMusicBoxNote(freq, duration) {
-    if (!audioCtx || audioCtx.state !== "running") return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(freq, now);
+  // Build an in-memory 16-bit WAV of the Happy Birthday melody so it plays via native <audio>
+  // (works reliably on iOS Safari & iPhone even when the side Silent switch is ON!)
+  function createBirthdayWavUrl() {
+    const sampleRate = 22050;
+    const gapSec = 0.06;
+    const endPadSec = 1.1;
+    let totalSec = endPadSec;
+    MELODY.forEach(([, dur]) => {
+      totalSec += dur + gapSec;
+    });
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.35);
+    const numSamples = Math.ceil(totalSec * sampleRate);
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
 
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.4);
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    };
+
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, numSamples * 2, true);
+
+    const mix = new Float32Array(numSamples);
+    let cursorSec = 0.05;
+
+    for (const [freq, dur] of MELODY) {
+      const noteLenSec = dur + 0.32;
+      const startSample = Math.floor(cursorSec * sampleRate);
+      const lenSamples = Math.floor(noteLenSec * sampleRate);
+
+      for (let i = 0; i < lenSamples; i++) {
+        const idx = startSample + i;
+        if (idx >= numSamples) break;
+        const t = i / sampleRate;
+        const attack = Math.min(1, t / 0.018);
+        const decay = Math.exp(-t * 3.1);
+        const env = attack * decay;
+        // Warm music-box chime: fundamental + gentle 2nd harmonic
+        const wave =
+          Math.sin(2 * Math.PI * freq * t) * 0.72 +
+          Math.sin(2 * Math.PI * freq * 2 * t) * 0.20 +
+          Math.sin(2 * Math.PI * freq * 3 * t) * 0.06;
+        mix[idx] += wave * env * 0.42;
+      }
+      cursorSec += dur + gapSec;
+    }
+
+    for (let i = 0; i < numSamples; i++) {
+      const clamped = Math.max(-0.98, Math.min(0.98, mix[i]));
+      view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+    }
+
+    const blob = new Blob([buffer], { type: "audio/wav" });
+    return URL.createObjectURL(blob);
   }
 
-  function startMusicBoxLoop(index, sessionId) {
-    if (!isPlaying || sessionId !== melodySessionId) return;
-    const [freq, dur] = MELODY[index];
-    playMusicBoxNote(freq, dur);
-    const nextIdx = (index + 1) % MELODY.length;
-    const delayMs = dur * 1000 + (nextIdx === 0 ? 1200 : 60);
-    chimeTimer = setTimeout(() => startMusicBoxLoop(nextIdx, sessionId), delayMs);
+  let fallbackWavUrl = null;
+  let useExternalAudio = Boolean(cfg.music.audioSrc);
+  $("#music-title").textContent = cfg.music.title;
+
+  function loadFallbackWav() {
+    useExternalAudio = false;
+    if (!fallbackWavUrl) {
+      fallbackWavUrl = createBirthdayWavUrl();
+    }
+    bgAudio.src = fallbackWavUrl;
+    bgAudio.load();
   }
+
+  if (useExternalAudio) {
+    bgAudio.src = cfg.music.audioSrc;
+    bgAudio.addEventListener("error", () => {
+      if (useExternalAudio) {
+        loadFallbackWav();
+        if (isPlaying && !userManuallyPaused) {
+          bgAudio.play().catch(() => {});
+        }
+      }
+    });
+  } else {
+    loadFallbackWav();
+  }
+
+  let isPlaying = false;
+  let userManuallyPaused = false;
 
   const ICON_PLAY = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.75v8.5l7.5-4.25-7.5-4.25z"/></svg>';
   const ICON_PAUSE = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="3" height="8" rx="0.8"/><rect x="7" y="2" width="3" height="8" rx="0.8"/></svg>';
@@ -1272,67 +1324,29 @@
     }
   }
 
-  async function startMusic() {
-    if (isPlaying || userManuallyPaused) return true;
+  function startMusic() {
+    if (isPlaying || userManuallyPaused) return Promise.resolve(true);
 
-    if (useExternalAudio) {
-      try {
-        await bgAudio.play();
-        setMusicState(true);
-        return true;
-      } catch (err) {
-        if (err && err.name === "NotAllowedError") {
+    // Call bgAudio.play() synchronously inside the caller's gesture stack for iOS Safari
+    const playPromise = bgAudio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      return playPromise
+        .then(() => {
+          setMusicState(true);
+          return true;
+        })
+        .catch(() => {
           setMusicState(false, true);
           return false;
-        }
-        // Fallback to built-in chime if external file cannot play
-        useExternalAudio = false;
-      }
+        });
     }
-
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) {
-      setMusicState(false, false);
-      return false;
-    }
-
-    if (!audioCtx) {
-      audioCtx = new AudioCtx();
-    }
-    if (audioCtx.state === "suspended") {
-      try {
-        // Never hang indefinitely if called outside a user gesture
-        await Promise.race([
-          audioCtx.resume(),
-          new Promise((resolve) => setTimeout(resolve, 180)),
-        ]);
-      } catch {
-        // Browser blocked before user gesture
-      }
-    }
-    if (audioCtx.state === "running") {
-      clearTimeout(chimeTimer);
-      melodySessionId += 1;
-      setMusicState(true);
-      startMusicBoxLoop(0, melodySessionId);
-      return true;
-    }
-
-    setMusicState(false, true);
-    return false;
+    setMusicState(true);
+    return Promise.resolve(true);
   }
 
   function pauseMusic() {
-    melodySessionId += 1;
-    clearTimeout(chimeTimer);
-    chimeTimer = null;
     setMusicState(false, false);
-    if (useExternalAudio) {
-      bgAudio.pause();
-    }
-    if (audioCtx && audioCtx.state === "running") {
-      audioCtx.suspend().catch(() => { });
-    }
+    bgAudio.pause();
   }
 
   musicBtn.addEventListener("click", (e) => {
@@ -1342,50 +1356,31 @@
       pauseMusic();
     } else {
       userManuallyPaused = false;
-      startMusic().catch(() => { });
+      startMusic();
     }
   });
 
-  // Pre-unlock audio context silently if the user taps during the 10s loading screen
-  const preUnlockDuringIntro = () => {
-    if (!introLoader || introLoader.classList.contains("is-done")) {
-      document.removeEventListener("pointerdown", preUnlockDuringIntro);
-      document.removeEventListener("keydown", preUnlockDuringIntro);
-      return;
-    }
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!useExternalAudio && AudioCtx && !audioCtx) {
-      audioCtx = new AudioCtx();
-      audioCtx.resume().catch(() => {});
-    }
-  };
-  document.addEventListener("pointerdown", preUnlockDuringIntro, { passive: true });
-  document.addEventListener("keydown", preUnlockDuringIntro, { passive: true });
-
   function beginAutoplayAfterIntro() {
-    document.removeEventListener("pointerdown", preUnlockDuringIntro);
-    document.removeEventListener("keydown", preUnlockDuringIntro);
     if (userManuallyPaused || isPlaying) return;
 
-    startMusic()
-      .then((started) => {
-        if (started) return;
-        const startOnGesture = async () => {
-          if (userManuallyPaused || isPlaying) {
-            document.removeEventListener("pointerdown", startOnGesture);
-            document.removeEventListener("keydown", startOnGesture);
-            return;
-          }
-          const ok = await startMusic().catch(() => false);
+    startMusic().then((started) => {
+      if (started) return;
+      const startOnGesture = () => {
+        if (userManuallyPaused || isPlaying) {
+          document.removeEventListener("pointerdown", startOnGesture);
+          document.removeEventListener("keydown", startOnGesture);
+          return;
+        }
+        startMusic().then((ok) => {
           if (ok) {
             document.removeEventListener("pointerdown", startOnGesture);
             document.removeEventListener("keydown", startOnGesture);
           }
-        };
-        document.addEventListener("pointerdown", startOnGesture, { passive: true });
-        document.addEventListener("keydown", startOnGesture, { passive: true });
-      })
-      .catch(() => {});
+        });
+      };
+      document.addEventListener("pointerdown", startOnGesture, { passive: true });
+      document.addEventListener("keydown", startOnGesture, { passive: true });
+    });
   }
 
   if (introLoader) {
