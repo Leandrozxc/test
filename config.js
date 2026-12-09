@@ -22,14 +22,18 @@ window.BIRTHDAY_CONFIG = {
 
   // Envelope Birthday Letter
   letter: {
-    greeting: "Dear Gabby,",
+    greeting: "Hello, Gabby!",
     paragraphs: [
-      "Happy Birthday! I wanted to make you something that wouldn't get lost in a drawer or fade like paper, a little digital keepsake of how much you mean to me.",
-      "Thank you for every laugh that made my cheeks hurt, every quiet moment that felt like home, and every little adventure we've shared along the way.",
-      "I hope this year brings you gentle mornings, big dreams coming true, and endless reasons to smile. You deserve the absolute world."
+      "Happy birthday!",
+      "Before you say na this is AI slop, let me stop you right there. I actually made this using my own skills gud, with maybe a tiny bit of AI assistance, but gamay ra kaayo HAHAHAHA. So you can't call it AI slop. I know the website might look simple, but hey, it's the thought that counts, diba?",
+      "It's funny how we've only been talking for a couple of weeks, which has now somehow turned into a month. In that short amount of time, we've grown fond of each other, and honestly, getting to know someone as unique as you has been such a lovely experience. I appreciate you for who you are, including the little things that make you different, your perspectives, and the beliefs you hold close to your heart.",
+      "I know you've been through a lot, and although I may not fully understand everything you've experienced, I hope you know that you don't always have to carry everything on your own. I might not be able to do much, but if being there, listening, or simply having someone to talk to can make things a little easier, then I'd gladly do that. Bisan gamay ra akong matabang, as long as I know it makes even a little difference, I'm happy to be there. So ayaw kaulaw ug open up nako, brooo. You don't have to pretend that everything is okay all the time.",
+      "And lastly, I genuinely hope that you find your way through whatever you're struggling with. I hope you overcome the things that weigh heavily on your mind and find a little more peace within yourself. I believe you're capable of reaching the goals you've set for yourself, even those seemingly impossible ceilings you keep looking up to. I just hope that, along the way, you learn to believe in yourself as much as I believe in you.",
+      "For now, digital flowers lang sa kay wala pa koy sapi. Puhon nana, maayong lawas HAHAHAHAHA.",
+      "I hope this little something makes you smile today. You deserve to feel appreciated, celebrated, and reminded that you're someone worth knowing.",
     ],
-    closing: "Always rooting for you,",
-    signature: "With all my love",
+    closing: "Always here to listen.",
+    signature: "With all my hate / love,",
   },
 
   // Flowers For You (Growing 3D ASCII Sunflowers + Random Minion Pop-up)
