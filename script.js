@@ -27,6 +27,9 @@
   const introLoader = $("#intro-loader");
   const loaderMessage = $("#loader-message");
   const loaderFill = $("#loader-fill");
+  const loaderTrack = $("#loader-track");
+  const loaderSub = $("#loader-sub");
+  const loaderEnterBtn = $("#loader-enter-btn");
   const loaderPrepMinion = $("#loader-prep-minion");
   const deliveryRunner = $("#delivery-runner");
   const cakeWrapperEl = $("#cake-wrapper");
@@ -49,8 +52,14 @@
     const introStart = performance.now();
     let deliveryStarted = false;
     let lastStepIdx = -1;
+    let introDismissed = false;
 
-    function finishIntro() {
+    function dismissIntro() {
+      if (introDismissed) return;
+      introDismissed = true;
+      // Start music directly inside this user click gesture so iOS Safari & Chrome allow audio immediately
+      onIntroComplete();
+
       introLoader.classList.add("is-done");
       document.body.classList.remove("is-loading");
       if (cakeWrapperEl) {
@@ -60,8 +69,23 @@
       setTimeout(() => {
         introLoader.classList.add("hidden");
       }, 500);
-      onIntroComplete();
       announce("Your birthday cake has arrived! Use the microphone button to blow out the candles.");
+    }
+
+    function showEnterButton() {
+      if (loaderMessage) loaderMessage.textContent = "Everything is ready! Your cake has arrived!";
+      if (loaderTrack) loaderTrack.classList.add("hidden");
+      if (loaderSub) loaderSub.textContent = "Tap below to open your surprise with music";
+      if (loaderEnterBtn) {
+        loaderEnterBtn.classList.remove("hidden");
+        loaderEnterBtn.focus({ preventScroll: true });
+      } else {
+        dismissIntro();
+      }
+    }
+
+    if (loaderEnterBtn) {
+      loaderEnterBtn.addEventListener("click", dismissIntro);
     }
 
     function tickIntro(now) {
@@ -97,7 +121,7 @@
       if (elapsed < TOTAL_INTRO_MS) {
         requestAnimationFrame(tickIntro);
       } else {
-        finishIntro();
+        showEnterButton();
       }
     }
 
@@ -1209,11 +1233,11 @@
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = "sine";
+    osc.type = "triangle";
     osc.frequency.setValueAtTime(freq, now);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.08, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.35);
 
     osc.connect(gain);
@@ -1277,7 +1301,11 @@
     }
     if (audioCtx.state === "suspended") {
       try {
-        await audioCtx.resume();
+        // Never hang indefinitely if called outside a user gesture
+        await Promise.race([
+          audioCtx.resume(),
+          new Promise((resolve) => setTimeout(resolve, 180)),
+        ]);
       } catch {
         // Browser blocked before user gesture
       }

@@ -360,6 +360,13 @@ body.is-loading {
   color: var(--ink-muted);
 }
 
+.loader-enter-btn {
+  margin-top: 14px;
+  min-height: 48px;
+  padding: 12px 28px;
+  animation: popIn 340ms var(--ease-out);
+}
+
 /* Cake arrival pop when handed off from delivery Minion */
 .cake-wrapper.just-delivered {
   animation: cakeArrive 560ms var(--ease-out);
