@@ -23,6 +23,85 @@
   $("#footer-name").textContent = cfg.recipientName;
   $("#cake-subheading").textContent = cfg.cake.subheading;
 
+  /* ==================== 10-SECOND MINION PREP & CAKE DELIVERY INTRO ==================== */
+  const introLoader = $("#intro-loader");
+  const loaderMessage = $("#loader-message");
+  const loaderFill = $("#loader-fill");
+  const loaderPrepMinion = $("#loader-prep-minion");
+  const deliveryRunner = $("#delivery-runner");
+  const cakeWrapperEl = $("#cake-wrapper");
+
+  if (introLoader) {
+    document.body.classList.add("is-loading");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const TOTAL_INTRO_MS = reducedMotion ? 1200 : 10000;
+    const DELIVERY_START_MS = reducedMotion ? 400 : 7600;
+
+    const PREP_STEPS = [
+      { at: 0,    text: "Bello! Minions are arranging the birthday party..." },
+      { at: 2000, text: "Inflating yellow balloons and hanging streamers..." },
+      { at: 4000, text: "Sealing your birthday letter with wax..." },
+      { at: 6000, text: "Lighting all five birthday candles..." },
+      { at: 7600, text: "Careful! A Minion is delivering your cake!" },
+    ];
+
+    const introStart = performance.now();
+    let deliveryStarted = false;
+    let lastStepIdx = -1;
+
+    function finishIntro() {
+      introLoader.classList.add("is-done");
+      document.body.classList.remove("is-loading");
+      if (cakeWrapperEl) {
+        cakeWrapperEl.classList.add("just-delivered");
+        setTimeout(() => cakeWrapperEl.classList.remove("just-delivered"), 650);
+      }
+      setTimeout(() => {
+        introLoader.classList.add("hidden");
+      }, 500);
+      announce("Your birthday cake has arrived! Use the microphone button to blow out the candles.");
+    }
+
+    function tickIntro(now) {
+      const elapsed = now - introStart;
+      const pct = Math.min(100, (elapsed / TOTAL_INTRO_MS) * 100);
+      if (loaderFill) loaderFill.style.width = `${pct.toFixed(1)}%`;
+
+      if (!reducedMotion) {
+        for (let i = PREP_STEPS.length - 1; i >= 0; i--) {
+          if (elapsed >= PREP_STEPS[i].at) {
+            if (i !== lastStepIdx) {
+              lastStepIdx = i;
+              if (loaderMessage) loaderMessage.textContent = PREP_STEPS[i].text;
+            }
+            break;
+          }
+        }
+      } else if (lastStepIdx === -1) {
+        lastStepIdx = 0;
+        if (loaderMessage) loaderMessage.textContent = "A Minion is delivering your birthday cake!";
+      }
+
+      if (!deliveryStarted && elapsed >= DELIVERY_START_MS) {
+        deliveryStarted = true;
+        if (loaderPrepMinion) loaderPrepMinion.classList.add("hidden");
+        if (deliveryRunner) {
+          deliveryRunner.classList.remove("hidden");
+          void deliveryRunner.offsetWidth;
+          deliveryRunner.classList.add("is-delivering");
+        }
+      }
+
+      if (elapsed < TOTAL_INTRO_MS) {
+        requestAnimationFrame(tickIntro);
+      } else {
+        finishIntro();
+      }
+    }
+
+    requestAnimationFrame(tickIntro);
+  }
+
   // Letter
   $("#letter-greeting").textContent = cfg.letter.greeting;
   const letterBody = $("#letter-body");
@@ -1188,7 +1267,6 @@
 
   /* ==================== BIRTHDAY CAKE & CANDLES ==================== */
   const candles = $$(".candle");
-  const blowAllBtn = $("#blow-all-btn");
   const micBlowBtn = $("#mic-blow-btn");
   const wishContinueBtn = $("#wish-continue-btn");
   const relightBtn = $("#relight-btn");
@@ -1251,7 +1329,6 @@
     if (!anyLit) {
       celebrationTriggered = true;
       stopMic();
-      blowAllBtn.classList.add("hidden");
       micBlowBtn.classList.add("hidden");
       launchConfetti(140, 0.55);
 
@@ -1310,8 +1387,6 @@
     });
   }
 
-  blowAllBtn.addEventListener("click", blowAllCandles);
-
   relightBtn.addEventListener("click", () => {
     clearCakeTimers();
     stopMic();
@@ -1325,7 +1400,6 @@
     wishBanner.classList.add("hidden");
     wishContinueBtn.classList.add("hidden");
     relightBtn.classList.add("hidden");
-    blowAllBtn.classList.remove("hidden");
     micBlowBtn.classList.remove("hidden");
     announce("All five candles relit.");
   });

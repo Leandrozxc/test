@@ -105,6 +105,281 @@ h2[tabindex="-1"]:focus {
   z-index: 100;
 }
 
+/* ==================== 10-SECOND MINION LOADING & CAKE DELIVERY ==================== */
+body.is-loading {
+  overflow: hidden;
+}
+
+.intro-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background-color: var(--bg-ground);
+  background-image: inherit;
+  background-size: inherit;
+  transition: opacity 480ms var(--ease-out), transform 480ms var(--ease-out);
+}
+
+.intro-loader.is-done {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.loader-card {
+  width: min(100%, 440px);
+  background: var(--bg-surface);
+  border: 2.5px solid var(--ink);
+  border-radius: 28px;
+  padding: 32px 24px 28px;
+  text-align: center;
+  box-shadow: 0 6px 0 var(--yellow); /* taste-skill-ignore */
+  overflow: hidden;
+}
+
+.loader-stage {
+  position: relative;
+  height: 154px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.loader-prep-minion {
+  position: relative;
+  width: 76px;
+  height: 70px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: loaderBustle 900ms ease-in-out infinite;
+}
+
+@keyframes loaderBustle {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+}
+
+/* Waddling Minion Delivering the Cake from Left to Center */
+.delivery-runner {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-280px);
+}
+
+.delivery-runner.is-delivering {
+  animation: deliverCakeIn 2.2s var(--ease-out) forwards;
+}
+
+@keyframes deliverCakeIn {
+  0% {
+    transform: translateX(-260px) translateY(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  30% {
+    transform: translateX(-165px) translateY(-6px);
+  }
+  50% {
+    transform: translateX(-95px) translateY(0);
+  }
+  70% {
+    transform: translateX(-45px) translateY(-5px);
+  }
+  88% {
+    transform: translateX(-50%) translateY(-4px);
+  }
+  100% {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}
+
+.delivery-cake-tray {
+  width: 96px;
+  margin-bottom: -8px;
+  z-index: 2;
+  animation: trayWobble 420ms ease-in-out infinite alternate;
+}
+
+.delivery-cake-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+@keyframes trayWobble {
+  0% { transform: rotate(-2.5deg) translateY(0); }
+  100% { transform: rotate(2.5deg) translateY(-2px); }
+}
+
+.delivery-minion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dm-body {
+  position: relative;
+  width: 58px;
+  height: 66px;
+  background: var(--yellow);
+  border: 2.5px solid var(--ink);
+  border-radius: 30px 30px 14px 14px;
+  overflow: hidden;
+}
+
+.dm-strap {
+  position: absolute;
+  top: 17px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background: var(--ink);
+}
+
+.dm-goggles {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+}
+
+.dm-eye {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--silver);
+  outline: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.dm-pupil {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.dm-mouth {
+  position: absolute;
+  top: 37px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 6px;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 0 0 10px 10px;
+}
+
+.dm-overalls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background: var(--blue);
+  border-top: 2px solid var(--ink);
+}
+
+.dm-feet {
+  display: flex;
+  gap: 10px;
+  margin-top: -2px;
+}
+
+.dm-foot {
+  width: 14px;
+  height: 8px;
+  background: var(--ink);
+  border-radius: 4px 6px 2px 2px;
+}
+
+.delivery-runner.is-delivering .foot-l {
+  animation: footStep 260ms ease-in-out infinite alternate;
+}
+
+.delivery-runner.is-delivering .foot-r {
+  animation: footStep 260ms ease-in-out 130ms infinite alternate;
+}
+
+@keyframes footStep {
+  0% { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(-4px) rotate(-10deg); }
+}
+
+.loader-message {
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 16px;
+  min-height: 2.6em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.loader-track {
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  border: 2px solid var(--ink);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.loader-fill {
+  width: 0%;
+  height: 100%;
+  background: var(--yellow);
+  border-radius: 999px;
+  transition: width 250ms linear;
+}
+
+.loader-sub {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-muted);
+}
+
+/* Cake arrival pop when handed off from delivery Minion */
+.cake-wrapper.just-delivered {
+  animation: cakeArrive 560ms var(--ease-out);
+}
+
+@keyframes cakeArrive {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 /* ==================== FLOATING MUSIC PILL ==================== */
 .music-pill {
   position: fixed;
@@ -1673,6 +1948,11 @@ body.is-flowers-fullscreen .music-pill {
   .flame,
   .wax-seal,
   .minion-mascot,
+  .loader-prep-minion,
+  .delivery-cake-tray,
+  .delivery-runner,
+  .dm-foot,
+  .cake-wrapper.just-delivered,
   .minion-eye,
   .pm-eye,
   .music-btn.is-playing .vinyl {
