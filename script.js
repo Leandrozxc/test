@@ -1072,14 +1072,44 @@
   /* ==================== FLIP CARDS ==================== */
   const flipGrid = $("#flip-grid");
   const flipProgress = $("#flip-progress");
+  const closingNoteEl = $("#closing-note");
   const totalCards = cfg.flipCards.length;
   const openedSet = new Set();
   let flipCompleteCelebrated = false;
+
+  function revealClosingNote() {
+    if (closingNoteEl) {
+      closingNoteEl.classList.add("is-revealed");
+    }
+  }
+
+  if (closingNoteEl) {
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)
+    ) {
+      revealClosingNote();
+    } else {
+      const closingObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              revealClosingNote();
+              closingObserver.unobserve(closingNoteEl);
+            }
+          });
+        },
+        { threshold: 0.15 }
+      );
+      closingObserver.observe(closingNoteEl);
+    }
+  }
 
   function updateFlipProgress() {
     if (openedSet.size >= totalCards && totalCards > 0) {
       flipProgress.textContent = `All ${totalCards} of ${totalCards} opened!`;
       flipProgress.classList.add("is-complete");
+      revealClosingNote();
       if (!flipCompleteCelebrated) {
         flipCompleteCelebrated = true;
         launchConfetti(45, 0.45);

@@ -1783,6 +1783,81 @@ body.is-flowers-fullscreen .music-pill {
   transform: rotateY(180deg) scale(0.98);
 }
 
+/* ==================== POST-FLIP-CARD CLOSING SECTION ==================== */
+.closing-note {
+  position: relative;
+  max-width: 620px;
+  margin: 48px auto 0;
+  padding: 36px 32px 32px;
+  background: var(--bg-surface);
+  border: 2.5px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 6px 0 var(--yellow); /* taste-skill-ignore */
+  text-align: center;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out);
+}
+
+.closing-note::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 18px;
+  border: 1.5px dashed rgba(29, 91, 191, 0.24);
+  pointer-events: none;
+}
+
+.closing-note.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.closing-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 82px;
+  height: 22px;
+  background: var(--yellow-soft);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  transform: translateX(-50%) rotate(-2deg);
+}
+
+.closing-emblem {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+}
+
+.closing-emblem svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.closing-heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  color: var(--blue);
+  line-height: 1.22;
+  margin: 0 0 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.closing-body {
+  margin: 0 auto;
+  max-width: 500px;
+  font-size: var(--text-body);
+  color: var(--ink);
+  line-height: 1.6;
+  position: relative;
+  z-index: 1;
+}
+
 /* ==================== FOOTER ==================== */
 .footer {
   text-align: center;
@@ -1948,6 +2023,11 @@ body.is-flowers-fullscreen .music-pill {
   .flip-card {
     height: 225px;
   }
+
+  .closing-note {
+    margin-top: 34px;
+    padding: 30px 20px 26px;
+  }
 }
 
 @media (max-width: 360px) {
@@ -2037,6 +2117,11 @@ body.is-flowers-fullscreen .music-pill {
   .flowers-bottom-bar,
   .flowers-next-btn {
     animation: none !important;
+  }
+  .closing-note {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
   .story-pip,
   .screen,
